@@ -1,0 +1,49 @@
+# 系统文件
+.DS_Store
+
+# 大体积二进制：原厂备份、第三方工具、社区固件
+backups/
+/tools/
+demos/community-firmwares/*.bin
+
+# 自带 git 仓库的参考项目，不纳入本仓库
+demos/zectrix-note4-epd-demo/
+demos/vibecoding-plus/
+
+# ESP-IDF 构建产物与本地配置（sdkconfig 内含本地凭据）
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/sdkconfig.defaults.local
+# 本地调试用的 Wi-Fi 账号，绝不进仓库
+firmware/main/zx_debug.h
+firmware/main/app_config.local.h
+
+# 桥接服务
+docs/archive/legacy-my-firmware/bridge-service/node_modules/
+docs/archive/legacy-my-firmware/bridge-service/.env
+
+# 原型预览的导出图（随时可再生）
+sim/out/
+
+# 字号标尺的生成物（python3 sim/tools/font-small.py 可重建）
+sim/fonts/font-12.json
+sim/fonts/font-14.json
+sim/fonts/font-16o.json
+
+# 字体原文件太大，按需下载（见 sim/tools/font-small.py 顶部说明）
+sim/tools/zpix.ttf
+sim/tools/fusion-pixel-12.ttf
+sim/fonts/font-zpix12.json
+sim/fonts/font-fusion12.json
+sim/tools/ark-pixel-12.ttf
+sim/fonts/font-ark12.json
+
+# 主机端截图工具的生成物
+sim/host/out/
+sim/host/host_snapshot.h
+sim/host/host_shot
+
+# 归档区本地缓存
+__pycache__/

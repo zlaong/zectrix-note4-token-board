@@ -1,0 +1,15 @@
+{
+  "name": "zectrix-usage-hub",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "墨水屏数据出口：渲染设备包、蓝牙推送、云端推送（采集与聚合在 tools/token-hub）",
+  "scripts": {
+    "panel": "node src/panel-render.js --out panel.png",
+    "push": "node src/panel-push.js",
+    "push:dry": "node src/panel-push.js --dry-run"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

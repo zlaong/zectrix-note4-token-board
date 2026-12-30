@@ -1,0 +1,27 @@
+idf_component_register(
+    SRCS
+        "app_main.cc"
+        "ui.cc"
+        "zx_draw.cc"
+        "zx_font_data.c"
+        "zx_net.cc"
+        "zx_battery.cc"
+        "zx_portal.cc"
+        "vendor/qrcodegen.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        lvgl
+        zectrix_board
+        zectrix_demo_ui
+        zectrix_epd
+        esp_wifi
+        esp_netif
+        esp_http_client
+        esp_http_server
+        esp_app_format
+        esp_timer
+        nvs_flash
+        json
+        lwip
+)

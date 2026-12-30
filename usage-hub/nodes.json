@@ -1,0 +1,16 @@
+{
+  "_doc": "多机采集节点。每台机器跑一个 Tokdash 实例，看板把它们的用量合并。地址必须写各机在 tailnet 内的绝对 IP——不能写 127.0.0.1，否则在另一台机器上执行时会指向它自己。multiHostSince = 合并视图开始生效的日期，渲染时会标注，避免曲线抬升被误读成用量暴涨。",
+  "multiHostSince": "2026-11-18",
+  "nodes": [
+    {
+      "name": "node-a",
+      "label": "Computer A",
+      "url": "http://100.64.0.2:55423"
+    },
+    {
+      "name": "node-b",
+      "label": "Computer B",
+      "url": "http://100.64.0.3:55423"
+    }
+  ]
+}

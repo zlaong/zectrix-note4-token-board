@@ -1,0 +1,102 @@
+<svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    :root {
+      --lumi-ink: light-dark(#111111, #e8e8e8);
+      --lumi-inv: light-dark(#ffffff, #141517);
+      --lumi-muted: light-dark(#5f6368, #9aa0a6);
+      --lumi-screen: light-dark(#ffffff, #1b1c1f);
+      --lumi-outline: light-dark(#727676, #8e9196);
+      --lumi-hair: light-dark(#d8d8d8, #36383d);
+      --lumi-sans: 'Google Sans Flex', var(--font-family, 'Google Sans', sans-serif);
+      --lumi-mono: 'Google Sans Code', ui-monospace, monospace;
+    }
+    text { font-weight: 400; stroke: none; }
+    .screen-frame { fill: var(--lumi-screen); stroke: var(--lumi-outline); stroke-width: 1.5; }
+    .bar-dark { fill: var(--lumi-ink); stroke: none; }
+    .bar-mid { fill: var(--lumi-muted); stroke: none; }
+    .bar-light { fill: var(--lumi-hair); stroke: none; }
+    .hairline { fill: none; stroke: var(--lumi-hair); stroke-width: 1; }
+    .dashed-ref { fill: none; stroke: var(--lumi-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+    .t-status { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-ink); }
+    .t-inv-16 { font-family: var(--lumi-sans); font-size: 16px; fill: var(--lumi-inv); }
+    .t-inv-12 { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-inv); }
+    .t-kpi-20 { font-family: var(--lumi-mono); font-size: 20px; fill: var(--lumi-ink); }
+    .t-12 { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-ink); }
+    .t-12-m { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-muted); }
+    .t-tick { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-muted); }
+  </style>
+
+  <rect class="screen-frame" x="140" y="20" width="400" height="300" rx="16" />
+
+  <!-- Top Status Bar -->
+  <text class="t-status" x="154" y="33" dominant-baseline="central">11/20 周五</text>
+  <text class="t-12-m" x="242" y="33" dominant-baseline="central">V1-1 详情</text>
+  <text class="t-status" x="492" y="33" text-anchor="end" dominant-baseline="central">13:21</text>
+  <rect fill="none" stroke="var(--lumi-ink)" stroke-width="1" x="502" y="27" width="18" height="11" rx="2" />
+  <rect class="bar-dark" x="504" y="29" width="11" height="7" rx="1" />
+  <rect class="bar-dark" x="521" y="30" width="2" height="5" rx="1" />
+  <line class="hairline" x1="152" y1="45" x2="528" y2="45" />
+
+  <!-- 01 Header Bar -->
+  <rect class="bar-dark" x="152" y="50" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="61" dominant-baseline="central">‹ 今日 / 构成</text>
+  <text class="t-inv-12" x="520" y="61" text-anchor="end" dominant-baseline="central">总计 1.48亿</text>
+
+  <!-- 3-Column Breakdown -->
+  <text class="t-12-m" x="154" y="83" dominant-baseline="central">纯输入</text>
+  <text class="t-kpi-20" x="154" y="102" dominant-baseline="central">380万</text>
+  <text class="t-tick" x="154" y="119" dominant-baseline="central">2.6%</text>
+
+  <line class="hairline" x1="274" y1="78" x2="274" y2="122" />
+  <text class="t-12-m" x="286" y="83" dominant-baseline="central">输出</text>
+  <text class="t-kpi-20" x="286" y="102" dominant-baseline="central">64万</text>
+  <text class="t-tick" x="286" y="119" dominant-baseline="central">0.4%</text>
+
+  <line class="hairline" x1="392" y1="78" x2="392" y2="122" />
+  <text class="t-12-m" x="404" y="83" dominant-baseline="central">缓存读取</text>
+  <text class="t-kpi-20" x="404" y="102" dominant-baseline="central">1.44亿</text>
+  <text class="t-tick" x="404" y="119" dominant-baseline="central">97.0%</text>
+
+  <!-- Stacked Bar + Savings -->
+  <rect class="bar-dark" x="154" y="129" width="12" height="7" rx="1" />
+  <rect class="bar-mid" x="168" y="129" width="5" height="7" rx="1" />
+  <rect class="bar-light" x="175" y="129" width="351" height="7" rx="1" />
+  <text class="t-12" x="154" y="146" dominant-baseline="central">缓存已节省约 ¥48.20</text>
+
+  <!-- 02 Header Bar -->
+  <rect class="bar-dark" x="152" y="158" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="169" dominant-baseline="central">02 近 7 日趋势</text>
+  <text class="t-inv-12" x="520" y="169" text-anchor="end" dominant-baseline="central">累计 6.84亿</text>
+
+  <!-- 7-Day Bars -->
+  <line class="dashed-ref" x1="154" y1="220" x2="526" y2="220" />
+  <text class="t-tick" x="154" y="208" dominant-baseline="central">日均 9771万</text>
+
+  <rect class="bar-mid" x="168" y="226" width="28" height="36" rx="2" />
+  <text class="t-tick" x="182" y="274" text-anchor="middle" dominant-baseline="central">11/14</text>
+
+  <rect class="bar-mid" x="220" y="236" width="28" height="26" rx="2" />
+  <text class="t-tick" x="234" y="274" text-anchor="middle" dominant-baseline="central">11/15</text>
+
+  <rect class="bar-mid" x="272" y="212" width="28" height="50" rx="2" />
+  <text class="t-tick" x="286" y="274" text-anchor="middle" dominant-baseline="central">11/16</text>
+
+  <rect class="bar-mid" x="324" y="224" width="28" height="38" rx="2" />
+  <text class="t-tick" x="338" y="274" text-anchor="middle" dominant-baseline="central">11/17</text>
+
+  <rect class="bar-mid" x="376" y="202" width="28" height="60" rx="2" />
+  <text class="t-tick" x="390" y="274" text-anchor="middle" dominant-baseline="central">11/18</text>
+
+  <rect class="bar-mid" x="428" y="230" width="28" height="32" rx="2" />
+  <text class="t-tick" x="442" y="274" text-anchor="middle" dominant-baseline="central">11/19</text>
+
+  <rect class="bar-dark" x="480" y="192" width="28" height="70" rx="2" />
+  <text class="t-tick" x="494" y="274" text-anchor="middle" dominant-baseline="central">今日</text>
+
+  <line class="hairline" x1="154" y1="262" x2="526" y2="262" />
+
+  <!-- Bottom Bar -->
+  <line class="hairline" x1="152" y1="291" x2="528" y2="291" />
+  <text class="t-12-m" x="154" y="306" dominant-baseline="central">侧键: 切换周期</text>
+  <text class="t-12" x="526" y="306" text-anchor="end" dominant-baseline="central">按圆钮: ‹ 返回总览</text>
+</svg>

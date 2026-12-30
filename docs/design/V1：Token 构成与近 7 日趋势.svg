@@ -1,0 +1,107 @@
+<svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    :root {
+      --lumi-ink: light-dark(#111111, #e8e8e8);
+      --lumi-inv: light-dark(#ffffff, #141517);
+      --lumi-muted: light-dark(#5f6368, #9aa0a6);
+      --lumi-screen: light-dark(#ffffff, #1b1c1f);
+      --lumi-outline: light-dark(#727676, #8e9196);
+      --lumi-hair: light-dark(#d8d8d8, #36383d);
+      --lumi-sans: 'Google Sans Flex', var(--font-family, 'Google Sans', sans-serif);
+      --lumi-mono: 'Google Sans Code', ui-monospace, monospace;
+    }
+    text { font-weight: 400; stroke: none; }
+    .screen-frame { fill: var(--lumi-screen); stroke: var(--lumi-outline); stroke-width: 1.5; }
+    .bar-dark { fill: var(--lumi-ink); stroke: none; }
+    .bar-mid { fill: var(--lumi-muted); stroke: none; }
+    .bar-light { fill: var(--lumi-hair); stroke: none; }
+    .hairline { fill: none; stroke: var(--lumi-hair); stroke-width: 1; }
+    .dashed-ref { fill: none; stroke: var(--lumi-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+    .t-status { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-ink); }
+    .t-inv-16 { font-family: var(--lumi-sans); font-size: 16px; fill: var(--lumi-inv); }
+    .t-inv-12 { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-inv); }
+    .t-hero { font-family: var(--lumi-mono); font-size: 36px; fill: var(--lumi-ink); }
+    .t-cost { font-family: var(--lumi-mono); font-size: 22px; fill: var(--lumi-ink); }
+    .t-12 { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-ink); }
+    .t-12-m { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-muted); }
+    .t-tick { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-muted); }
+  </style>
+
+  <!-- 400x300 Screen Frame -->
+  <rect class="screen-frame" x="140" y="20" width="400" height="300" rx="16" />
+
+  <!-- Top Status Bar -->
+  <text class="t-status" x="154" y="33" dominant-baseline="central">11/20 周五</text>
+  <rect class="bar-dark" x="242" y="29" width="7" height="7" rx="1" />
+  <rect class="bar-light" x="253" y="29" width="7" height="7" rx="1" />
+  <rect class="bar-light" x="264" y="29" width="7" height="7" rx="1" />
+  <text class="t-status" x="492" y="33" text-anchor="end" dominant-baseline="central">13:21</text>
+  <rect fill="none" stroke="var(--lumi-ink)" stroke-width="1" x="502" y="27" width="18" height="11" rx="2" />
+  <rect class="bar-dark" x="504" y="29" width="11" height="7" rx="1" />
+  <rect class="bar-dark" x="521" y="30" width="2" height="5" rx="1" />
+  <line class="hairline" x1="152" y1="45" x2="528" y2="45" />
+
+  <!-- 01 Header Bar -->
+  <rect class="bar-dark" x="152" y="50" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="61" dominant-baseline="central">01 今日用量</text>
+  <text class="t-inv-12" x="520" y="61" text-anchor="end" dominant-baseline="central">月累计 38.74亿</text>
+
+  <!-- Hero KPI -->
+  <text class="t-hero" x="154" y="98" dominant-baseline="central">1.48</text>
+  <text class="t-12-m" x="248" y="105" dominant-baseline="central">亿 token</text>
+  <text class="t-12" x="154" y="128" dominant-baseline="central">缓存率 97% · 较昨日 -51%</text>
+
+  <text class="t-12-m" x="526" y="84" text-anchor="end" dominant-baseline="central">API 估值</text>
+  <text class="t-cost" x="526" y="104" text-anchor="end" dominant-baseline="central">¥59.31</text>
+  <text class="t-tick" x="526" y="128" text-anchor="end" dominant-baseline="central">本月 ¥1,912</text>
+
+  <!-- 02 Header Bar -->
+  <rect class="bar-dark" x="152" y="144" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="155" dominant-baseline="central">02 小时用量</text>
+  <text class="t-inv-12" x="520" y="155" text-anchor="end" dominant-baseline="central">峰值 11:00 · 3714万</text>
+
+  <!-- Grayscale Bar Chart -->
+  <line class="dashed-ref" x1="154" y1="222" x2="526" y2="222" />
+  <text class="t-tick" x="526" y="210" text-anchor="end" dominant-baseline="central">均值 619万/h</text>
+
+  <rect class="bar-mid" x="158" y="250" width="10" height="12" />
+  <rect class="bar-mid" x="173" y="246" width="10" height="16" />
+  <rect class="bar-mid" x="188" y="232" width="10" height="30" />
+  <rect class="bar-light" x="203" y="258" width="10" height="4" />
+  <rect class="bar-light" x="218" y="258" width="10" height="4" />
+  <rect class="bar-light" x="233" y="258" width="10" height="4" />
+  <rect class="bar-light" x="248" y="258" width="10" height="4" />
+  <rect class="bar-light" x="263" y="258" width="10" height="4" />
+  <rect class="bar-mid" x="278" y="198" width="10" height="64" />
+  <rect class="bar-mid" x="293" y="194" width="10" height="68" />
+  <rect class="bar-mid" x="308" y="206" width="10" height="56" />
+
+  <!-- 11:00 Peak Bar -->
+  <rect class="bar-dark" x="323" y="178" width="10" height="84" />
+  <polygon class="bar-dark" points="325,172 331,172 328,176" />
+
+  <rect class="bar-mid" x="338" y="236" width="10" height="26" />
+  <rect class="bar-mid" x="353" y="242" width="10" height="20" />
+  <rect class="bar-light" x="368" y="258" width="10" height="4" />
+  <rect class="bar-light" x="383" y="258" width="10" height="4" />
+  <rect class="bar-light" x="398" y="258" width="10" height="4" />
+  <rect class="bar-light" x="413" y="258" width="10" height="4" />
+  <rect class="bar-light" x="428" y="258" width="10" height="4" />
+  <rect class="bar-light" x="443" y="258" width="10" height="4" />
+  <rect class="bar-light" x="458" y="258" width="10" height="4" />
+  <rect class="bar-light" x="473" y="258" width="10" height="4" />
+  <rect class="bar-light" x="488" y="258" width="10" height="4" />
+  <rect class="bar-light" x="503" y="258" width="10" height="4" />
+
+  <line class="hairline" x1="154" y1="262" x2="526" y2="262" />
+  <text class="t-tick" x="158" y="275" dominant-baseline="central">00</text>
+  <text class="t-tick" x="248" y="275" dominant-baseline="central">06</text>
+  <text class="t-tick" x="338" y="275" dominant-baseline="central">12</text>
+  <text class="t-tick" x="428" y="275" dominant-baseline="central">18</text>
+  <text class="t-tick" x="503" y="275" dominant-baseline="central">23</text>
+
+  <!-- Bottom Bar -->
+  <line class="hairline" x1="152" y1="291" x2="528" y2="291" />
+  <text class="t-12-m" x="154" y="306" dominant-baseline="central">侧键: 切页 (1/3)</text>
+  <text class="t-12" x="526" y="306" text-anchor="end" dominant-baseline="central">按圆钮: 构成明细 ›</text>
+</svg>

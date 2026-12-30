@@ -1,0 +1,38 @@
+# ZECTRIX OpenCode 语音助手固件 - main 组件
+#
+# 说明：
+#   - 集成 LVGL 显示框架，支持中文显示（思源黑体）
+#   - 使用 xiaozhi_fonts 组件提供中文字库
+
+idf_component_register(SRCS
+                       "main.cc"
+                       "wifi_manager.c"
+                       "lvgl_assistant_ui.c"
+                       "board_bridge.cc"
+                       "bailian_client.c"
+                       INCLUDE_DIRS
+                       "."
+                       "lvgl_display"
+                       REQUIRES
+                       zectrix_board
+                       zectrix_epd
+                       zectrix_demo_ui
+                       xiaozhi_fonts
+                       lvgl
+                       esp_lvgl_port
+                       esp_timer
+                       esp_wifi
+                       esp_event
+                       esp_netif
+                       nvs_flash
+                       heap
+                       spi_flash
+                       driver
+                       json
+                       esp_http_client
+                       mbedtls)
+
+# 定义使用的字体
+target_compile_definitions(${COMPONENT_LIB} PRIVATE
+    BUILTIN_TEXT_FONT=SourceHanSansSC_Regular_slim
+)

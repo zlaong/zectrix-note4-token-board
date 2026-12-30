@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>字号标尺 · 16 / 14 / 12</title>
+<style>
+  body { margin: 0; background: #2a2c30; color: #ddd; font: 13px -apple-system, "PingFang SC", sans-serif;
+         display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px; }
+  #screen { width: 800px; height: 600px; image-rendering: pixelated; background: #fff; border-radius: 6px; }
+  p { margin: 0; color: #9aa0a6; }
+</style>
+</head>
+<body>
+<canvas id="screen" width="400" height="300"></canvas>
+<p id="report">加载中…</p>
+<script>
+const W = 400, H = 300;
+const cv = document.getElementById('screen');
+const ctx = cv.getContext('2d');
+
+const tables = {};
+
+function load(name) {
+  return fetch(name).then(r => r.json());
+}
+
+function drawStr(table, x, top, str) {
+  const { lineHeight, baseLine } = table.meta;
+  let penX = x;
+  for (const ch of str) {
+    const g = table.glyphs[ch];
+    if (!g) { penX += 6; continue; }
+    const y0 = top + (lineHeight - baseLine) - g.h - g.oy;
+    for (let yy = 0; yy < g.h; yy += 1) {
+      const row = g.rows[yy] || '';
+      for (let xx = 0; xx < g.w; xx += 1) {
+        if (row[xx] !== '1') continue;
+        ctx.fillRect(penX + g.ox + xx, y0 + yy, 1, 1);
+      }
+    }
+    penX += Math.round(g.adv / 16);
+  }
+  return penX - x;
+}
+
+function strWidth(table, str) {
+  const { lineHeight, baseLine } = table.meta;
+  let w = 0;
+  for (const ch of str) {
+    const g = table.glyphs[ch];
+    w += g ? Math.round(g.adv / 16) : 6;
+  }
+  return w;
+}
+
+// 只用原厂 16px 字库里确实有的字（累/计/峰 原厂就没有，网页是拿系统字体兜的）
+const L1 = '今日用量 缓存率 96%';
+const L2 = '模型 工具 本月 37.96亿';
+
+function ruler() {
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+
+  const v = tables.vendor;
+
+  // 页头
+  drawStr(v, 8, 5, '字号标尺 · 1bpp');
+  ctx.fillRect(0, 26, W, 1);
+
+  let y = 32;
+  const blocks = [
+    ['A 原厂 16px（现用）', tables.vendor],
+    ['B 生成 14px', tables.f14],
+    ['C 生成 12px', tables.f12],
+    ['D 12px 点阵（Zpix）', tables.zpix],
+  ];
+
+  for (const [tag, t] of blocks) {
+    drawStr(v, 8, y, tag);            // 标签固定用 16px，避免「用 12px 标 12px」看不清
+    y += 17;
+    drawStr(t, 10, y, L1); y += t.meta.lineHeight;
+    drawStr(t, 10, y, L2); y += t.meta.lineHeight + 6;
+    ctx.fillRect(8, y - 3, 384, 1);
+    y += 2;
+  }
+
+  drawStr(v, 8, y + 2, 'D 是点阵体，笔画最干净');
+}
+
+async function main() {
+  tables.vendor = await load('font-16.json');
+  tables.gen16 = await load('font-16o.json');
+  tables.f14 = await load('font-14.json');
+  tables.f12 = await load('font-12.json');
+  tables.zpix = await load('font-zpix12.json');
+  ruler();
+  const miss = [];
+  for (const t of Object.values(tables)) {
+    for (const ch of L1 + L2 + '字号标尺原厂生成现用点阵') {
+      if (!t.glyphs[ch]) miss.push(ch);
+    }
+  }
+  document.getElementById('report').textContent =
+    miss.length ? `缺字：${[...new Set(miss)].join(' ')}` : '四档都已渲染，无缺字';
+}
+main();
+</script>
+</body>
+</html>

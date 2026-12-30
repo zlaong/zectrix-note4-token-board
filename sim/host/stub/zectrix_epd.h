@@ -1,0 +1,6 @@
+// 主机端用的面板常量（和固件里的真头文件保持一致）
+#pragma once
+#define ZECTRIX_EPD_PANEL_WIDTH 400
+#define ZECTRIX_EPD_PANEL_HEIGHT 300
+#define ZECTRIX_EPD_1BPP_FRAME_BYTES 15000
+#define ZECTRIX_EPD_4BPP_FRAME_BYTES 60000

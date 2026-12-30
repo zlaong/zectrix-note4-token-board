@@ -1,0 +1,91 @@
+<svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    :root {
+      --lumi-ink: light-dark(#111111, #e8e8e8);
+      --lumi-inv: light-dark(#ffffff, #141517);
+      --lumi-muted: light-dark(#5f6368, #9aa0a6);
+      --lumi-dim: light-dark(#f2f0f0, #242528);
+      --lumi-screen: light-dark(#ffffff, #1b1c1f);
+      --lumi-outline: light-dark(#727676, #8e9196);
+      --lumi-hair: light-dark(#d8d8d8, #36383d);
+      --lumi-sans: 'Google Sans Flex', var(--font-family, 'Google Sans', sans-serif);
+      --lumi-mono: 'Google Sans Code', ui-monospace, monospace;
+    }
+    text { font-weight: 400; stroke: none; }
+    .screen-frame { fill: var(--lumi-screen); stroke: var(--lumi-outline); stroke-width: 1.5; }
+    .bar-dark { fill: var(--lumi-ink); stroke: none; }
+    .bar-dim { fill: var(--lumi-dim); stroke: none; }
+    .hairline { fill: none; stroke: var(--lumi-hair); stroke-width: 1; }
+    .t-status { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-ink); }
+    .t-inv-16 { font-family: var(--lumi-sans); font-size: 16px; fill: var(--lumi-inv); }
+    .t-inv-12 { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-inv); }
+    .t-16 { font-family: var(--lumi-sans); font-size: 16px; fill: var(--lumi-ink); }
+    .t-12 { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-ink); }
+    .t-12-m { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-muted); }
+    .t-mono-12 { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-ink); }
+    .t-mono-12-m { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-muted); }
+  </style>
+
+  <rect class="screen-frame" x="140" y="20" width="400" height="300" rx="16" />
+
+  <!-- Top Status Bar -->
+  <text class="t-status" x="154" y="33" dominant-baseline="central">11/20 周五</text>
+  <text class="t-12-m" x="242" y="33" dominant-baseline="central">V3-1 详情</text>
+  <text class="t-status" x="492" y="33" text-anchor="end" dominant-baseline="central">13:21</text>
+  <rect fill="none" stroke="var(--lumi-ink)" stroke-width="1" x="502" y="27" width="18" height="11" rx="2" />
+  <rect class="bar-dark" x="504" y="29" width="11" height="7" rx="1" />
+  <rect class="bar-dark" x="521" y="30" width="2" height="5" rx="1" />
+  <line class="hairline" x1="152" y1="45" x2="528" y2="45" />
+
+  <!-- 01 Header Bar -->
+  <rect class="bar-dark" x="152" y="50" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="61" dominant-baseline="central">‹ 分布 / 成本真相</text>
+  <text class="t-inv-12" x="520" y="61" text-anchor="end" dominant-baseline="central">按花费排序</text>
+
+  <!-- Table Header -->
+  <text class="t-12-m" x="154" y="84" dominant-baseline="central">模型</text>
+  <text class="t-12-m" x="284" y="84" dominant-baseline="central">用量%</text>
+  <text class="t-12-m" x="358" y="84" dominant-baseline="central">费用占比</text>
+  <text class="t-12-m" x="526" y="84" text-anchor="end" dominant-baseline="central">缓存率</text>
+  <line class="hairline" x1="152" y1="95" x2="528" y2="95" />
+
+  <!-- Model Row 1: claude-opus (top spender) -->
+  <rect class="bar-dim" x="152" y="98" width="376" height="24" rx="2" />
+  <text class="t-mono-12" x="154" y="110" dominant-baseline="central">claude-opus</text>
+  <text class="t-mono-12-m" x="284" y="110" dominant-baseline="central">10%</text>
+  <text class="t-mono-12" x="358" y="110" dominant-baseline="central">64% (¥38.1)</text>
+  <text class="t-mono-12" x="526" y="110" text-anchor="end" dominant-baseline="central">91%</text>
+
+  <!-- Model Row 2: deepseek-v4.1 -->
+  <text class="t-mono-12" x="154" y="136" dominant-baseline="central">deepseek-v4.1</text>
+  <text class="t-mono-12" x="284" y="136" dominant-baseline="central">88%</text>
+  <text class="t-mono-12-m" x="358" y="136" dominant-baseline="central">31% (¥18.4)</text>
+  <text class="t-mono-12" x="526" y="136" text-anchor="end" dominant-baseline="central">98%</text>
+  <line class="hairline" x1="152" y1="149" x2="528" y2="149" />
+
+  <!-- Model Row 3: gpt-5-codex -->
+  <text class="t-mono-12-m" x="154" y="161" dominant-baseline="central">gpt-5-codex</text>
+  <text class="t-mono-12-m" x="284" y="161" dominant-baseline="central">2%</text>
+  <text class="t-mono-12-m" x="358" y="161" dominant-baseline="central">5% (¥2.8)</text>
+  <text class="t-mono-12-m" x="526" y="161" text-anchor="end" dominant-baseline="central">86%</text>
+
+  <!-- 02 Header Bar: Device Breakdown -->
+  <rect class="bar-dark" x="152" y="182" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="193" dominant-baseline="central">02 设备明细</text>
+  <text class="t-inv-12" x="520" y="193" text-anchor="end" dominant-baseline="central">今日 1.48亿</text>
+
+  <!-- Device 1: Mac mini -->
+  <text class="t-16" x="154" y="222" dominant-baseline="central">Mac mini</text>
+  <text class="t-mono-12" x="526" y="222" text-anchor="end" dominant-baseline="central">1.47亿 (99%) · ¥58.72</text>
+  <text class="t-12-m" x="154" y="241" dominant-baseline="central">主力工具: OpenCode · 406 次请求</text>
+  <line class="hairline" x1="152" y1="254" x2="528" y2="254" />
+
+  <!-- Device 2: MacBook -->
+  <text class="t-16" x="154" y="271" dominant-baseline="central">MacBook</text>
+  <text class="t-mono-12-m" x="526" y="271" text-anchor="end" dominant-baseline="central">148万 (1%) · ¥0.59</text>
+
+  <!-- Bottom Bar -->
+  <line class="hairline" x1="152" y1="291" x2="528" y2="291" />
+  <text class="t-12-m" x="154" y="306" dominant-baseline="central">侧键: 切至本月排行</text>
+  <text class="t-12" x="526" y="306" text-anchor="end" dominant-baseline="central">按圆钮: ‹ 返回分布</text>
+</svg>

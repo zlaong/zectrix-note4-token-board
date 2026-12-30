@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>A / B 两版对比 · 400×300 · 1bpp</title>
+<style>
+  body { margin: 0; background: #1b1c1f; color: #ddd;
+         font: 12px -apple-system, "PingFang SC", sans-serif;
+         display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
+  .row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  canvas { image-rendering: pixelated; background: #fff; }
+  .cap { color: #8b9096; }
+</style>
+</head>
+<body>
+<div class="row"><canvas id="a" width="400" height="300"></canvas><div class="cap">A · 竖条标题 + 40px 主数字</div></div>
+<div class="row"><canvas id="b" width="400" height="300"></canvas><div class="cap">B · 反白标题条 + 36px 主数字</div></div>
+<script>
+const T = {};
+let DATA = null;
+
+const load = (n) => fetch(n).then(r => r.json());
+
+function widthOf(t, s) {
+  let w = 0;
+  for (const ch of s) { const g = t.glyphs[ch]; w += g ? Math.round(g.adv / 16) : 6; }
+  return w;
+}
+
+function text(ctx, t, x, top, s, { align = 'left', color = '#000', scale = 1 } = {}) {
+  const { lineHeight, baseLine } = t.meta;
+  const w = widthOf(t, s) * scale;
+  let pen = align === 'right' ? x - w : align === 'center' ? x - Math.round(w / 2) : x;
+  ctx.fillStyle = color;
+  for (const ch of s) {
+    const g = t.glyphs[ch];
+    if (!g) continue;
+    const yOff = (lineHeight - baseLine) - g.h - g.oy;
+    for (let yy = 0; yy < g.h; yy += 1) {
+      const row = g.rows[yy] || '';
+      for (let xx = 0; xx < g.w; xx += 1) {
+        if (row[xx] === '1') {
+          ctx.fillRect(pen + (g.ox + xx) * scale, top + (yOff + yy) * scale, scale, scale);
+        }
+      }
+    }
+    pen += Math.round(g.adv / 16) * scale;
+  }
+}
+
+function digits(ctx, t, x, centerY, s) {
+  const h = t.glyphs['0'].h;
+  const bottom = centerY + Math.round(h / 2);
+  let pen = x;
+  ctx.fillStyle = '#000';
+  for (const ch of s) {
+    const g = t.glyphs[ch];
+    if (!g) { pen += 8; continue; }
+    const top = bottom - g.h + 1;
+    for (let yy = 0; yy < g.h; yy += 1) {
+      const row = g.rows[yy] || '';
+      for (let xx = 0; xx < g.w; xx += 1) {
+        if (row[xx] === '1') ctx.fillRect(pen + g.ox + xx, top + yy, 1, 1);
+      }
+    }
+    pen += Math.round(g.adv / 16);
+  }
+  return pen - x;
+}
+
+function digitWidth(t, s) {
+  let w = 0;
+  for (const ch of s) { const g = t.glyphs[ch]; w += g ? Math.round(g.adv / 16) : 8; }
+  return w;
+}
+
+function yen(ctx, x, centerY, h) {
+  ctx.fillStyle = '#000';
+  const w = Math.round(h * 0.58);
+  const top = centerY - Math.round(h / 2);
+  const mid = top + Math.round(h * 0.42);
+  const arm = Math.max(2, mid - top);
+  for (let i = 0; i < arm; i += 1) {
+    const dx = Math.round((i * (w - 4)) / (2 * arm));
+    ctx.fillRect(x + dx, top + i, 2, 1);
+    ctx.fillRect(x + w - 2 - dx, top + i, 2, 1);
+  }
+  ctx.fillRect(x + Math.round(w / 2) - 1, mid, 2, h - (mid - top));
+  ctx.fillRect(x, mid + 2, w, 1);
+  ctx.fillRect(x, mid + Math.round(h * 0.18), w, 1);
+}
+
+const fmt = (n) => n >= 1e8 ? `${(n / 1e8).toFixed(2)}亿` : n >= 1e4 ? `${Math.round(n / 1e4)}万` : String(Math.round(n));
+
+function chart(ctx, left, right, bottom, maxH, meanY, peakHour) {
+  const slot = (right - left) / 24;
+  const peakVal = Math.max(1, ...DATA.hourly);
+  const mean = DATA.hourly.reduce((a, v) => a + v, 0) / 24;
+
+  ctx.fillStyle = '#000';
+  for (let px = left; px < right; px += 7) ctx.fillRect(px, meanY, 4, 1);
+
+  DATA.hourly.forEach((v, i) => {
+    const bw = Math.max(2, Math.round(slot * 0.62));
+    const bx = Math.round(left + i * slot + (slot - bw) / 2);
+    if (!v) { ctx.fillRect(bx, bottom - 2, bw, 2); return; }
+    const bh = Math.max(3, Math.round((v / peakVal) * maxH));
+    ctx.fillRect(bx, bottom - bh, bw, bh);
+    if (i === peakHour) {
+      const cx = bx + bw / 2;
+      for (let k = 0; k < 3; k += 1) {
+        for (let xx = cx - (3 - k); xx <= cx + (3 - k); xx += 1) {
+          ctx.fillRect(Math.round(xx), bottom - bh - 4 + k, 1, 1);
+        }
+      }
+    }
+  });
+
+  ctx.fillRect(left, bottom + 2, right - left, 1);
+}
+
+function frameA() {
+  const c = document.getElementById('a');
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 300);
+
+  const d = new Date();
+  const WEEK = '日一二三四五六';
+  text(ctx, T.p12, 14, 5, `${d.getMonth() + 1}/${d.getDate()} 周${WEEK[d.getDay()]}`);
+  let x = 14 + widthOf(T.p12, `${d.getMonth() + 1}/${d.getDate()} 周${WEEK[d.getDay()]}`) + 10;
+  for (let i = 0; i < 3; i += 1) {
+    if (i === 0) { ctx.fillStyle = '#000'; ctx.fillRect(x, 7, 7, 7); }
+    else { ctx.strokeStyle = '#000'; ctx.strokeRect(x + 0.5, 7.5, 6, 6); }
+    x += 12;
+  }
+  text(ctx, T.p12, 388, 5, `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, { align: 'right' });
+  ctx.fillRect(0, 25, 400, 1);
+
+  // 01
+  ctx.fillRect(12, 33, 4, 16);
+  text(ctx, T.t16, 22, 33, '今日用量');
+  text(ctx, T.p12, 388, 35, `月累计 ${fmt(DATA.month.total)}`, { align: 'right' });
+  ctx.fillRect(12, 61, 376, 1);
+
+  const t = DATA.today;
+  const heroText = t.total >= 1e8 ? (t.total / 1e8).toFixed(2) : String(Math.round(t.total / 1e4));
+  const unit = t.total >= 1e8 ? '亿' : '万';
+  const hw = digits(ctx, T.d40, 14, 79, heroText);
+  text(ctx, T.p12, 14 + hw + 8, 71, unit);
+
+  const side = (t.cache ?? 0) + (t.input ?? 0);
+  const hit = side ? Math.round((t.cache / side) * 100) : 0;
+  text(ctx, T.p12, 14, 102, `缓存率 ${hit}%`);
+
+  const money = `¥${t.cost.toFixed(2)}`;
+  digits(ctx, T.d26, 388 - digitWidth(T.d26, money), 82, money);
+  text(ctx, T.p12, 388, 100, `本月 ¥${Math.round(DATA.month.cost)}`, { align: 'right' });
+
+  // 02
+  ctx.fillRect(12, 128, 4, 16);
+  text(ctx, T.t16, 22, 128, '小时分布');
+  text(ctx, T.p12, 388, 130, `峰值 ${String(DATA.peak.hour).padStart(2, '0')}:00 · ${fmt(DATA.peak.total)}`, { align: 'right' });
+  ctx.fillRect(12, 156, 376, 1);
+
+  const peakVal = Math.max(1, ...DATA.hourly);
+  const mean = DATA.hourly.reduce((a, v) => a + v, 0) / 24;
+  const bottom = 240, maxH = 76, left = 14, right = 386;
+  const meanY = Math.round(bottom - (mean / peakVal) * maxH);
+  text(ctx, T.p12, right, meanY - 18, `均值 ${fmt(mean)}/h`, { align: 'right' });
+  chart(ctx, left, right, bottom, maxH, meanY, DATA.peak.hour);
+
+  const slot = (right - left) / 24;
+  [[0, '00'], [6, '06'], [12, '12'], [18, '18'], [23, '23']].forEach(([hr, lab]) => {
+    if (hr === 23) text(ctx, T.p12, right, 247, lab, { align: 'right' });
+    else text(ctx, T.p12, left + hr * slot + slot / 2, 247, lab, { align: 'center' });
+  });
+
+  ctx.fillRect(12, 271, 376, 1);
+  text(ctx, T.p12, 14, 278, '侧键 切页 1/3');
+  text(ctx, T.p12, 386, 278, '圆钮 明细 ›', { align: 'right' });
+}
+
+function frameB() {
+  const c = document.getElementById('b');
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 300);
+
+  const d = new Date();
+  const WEEK = '日一二三四五六';
+  text(ctx, T.p12, 14, 5, `${d.getMonth() + 1}/${d.getDate()} 周${WEEK[d.getDay()]}`);
+  let x = 14 + widthOf(T.p12, `${d.getMonth() + 1}/${d.getDate()} 周${WEEK[d.getDay()]}`) + 10;
+  for (let i = 0; i < 3; i += 1) {
+    if (i === 0) { ctx.fillStyle = '#000'; ctx.fillRect(x, 7, 7, 7); }
+    else { ctx.strokeStyle = '#000'; ctx.strokeRect(x + 0.5, 7.5, 6, 6); }
+    x += 12;
+  }
+  text(ctx, T.p12, 388, 5, `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, { align: 'right' });
+  ctx.fillRect(0, 25, 400, 1);
+
+  const t = DATA.today;
+
+  // 01 反白条
+  ctx.fillStyle = '#000'; ctx.fillRect(12, 30, 376, 22);
+  text(ctx, T.t16, 20, 33, '01 今日用量', { color: '#fff' });
+  text(ctx, T.p12, 380, 35, `月累计 ${fmt(DATA.month.total)}`, { align: 'right', color: '#fff' });
+
+  const heroText = t.total >= 1e8 ? (t.total / 1e8).toFixed(2) : String(Math.round(t.total / 1e4));
+  const unit = t.total >= 1e8 ? '亿' : '万';
+  const hw = digits(ctx, T.d36, 14, 78, heroText);
+  text(ctx, T.p12, 14 + hw + 8, 70, unit);
+
+  const side = (t.cache ?? 0) + (t.input ?? 0);
+  const hit = side ? Math.round((t.cache / side) * 100) : 0;
+  text(ctx, T.p12, 14, 100, `缓存率 ${hit}%`);
+
+  const money = `¥${t.cost.toFixed(2)}`;
+  digits(ctx, T.d22, 388 - digitWidth(T.d22, money), 86, money);
+  text(ctx, T.p12, 388, 100, `本月 ¥${Math.round(DATA.month.cost)}`, { align: 'right' });
+
+  // 02 反白条
+  ctx.fillStyle = '#000'; ctx.fillRect(12, 124, 376, 22);
+  text(ctx, T.t16, 20, 127, '02 小时分布', { color: '#fff' });
+  text(ctx, T.p12, 380, 129, `峰值 ${String(DATA.peak.hour).padStart(2, '0')}:00 · ${fmt(DATA.peak.total)}`, { align: 'right', color: '#fff' });
+
+  const peakVal = Math.max(1, ...DATA.hourly);
+  const mean = DATA.hourly.reduce((a, v) => a + v, 0) / 24;
+  const bottom = 240, maxH = 76, left = 14, right = 386;
+  const meanY = Math.round(bottom - (mean / peakVal) * maxH);
+  text(ctx, T.p12, right, meanY - 18, `均值 ${fmt(mean)}/h`, { align: 'right' });
+  chart(ctx, left, right, bottom, maxH, meanY, DATA.peak.hour);
+
+  const slot = (right - left) / 24;
+  [[0, '00'], [6, '06'], [12, '12'], [18, '18'], [23, '23']].forEach(([hr, lab]) => {
+    if (hr === 23) text(ctx, T.p12, right, 247, lab, { align: 'right' });
+    else text(ctx, T.p12, left + hr * slot + slot / 2, 247, lab, { align: 'center' });
+  });
+
+  ctx.fillRect(12, 271, 376, 1);
+  text(ctx, T.p12, 14, 278, '侧键 切页 1/3');
+  text(ctx, T.p12, 386, 278, '圆钮 明细 ›', { align: 'right' });
+}
+
+Promise.all([load('font-16.json'), load('font-24.json'), load('font-zpix12.json'), load('digits-han.json')])
+  .then(([t16, t24, p12, digitsJson]) => {
+    // 16px 以上一律思源：数字也走同一份 OTF，不再混 Montserrat
+    Object.assign(T, { t16, t24, p12, d40: digitsJson['40'], d36: digitsJson['36'],
+                       d26: digitsJson['26'], d22: digitsJson['22'] });
+    return fetch('/api/v1/snapshot').then(r => r.json());
+  })
+  .then(j => {
+    DATA = j;
+    frameA(); frameB();
+    const k = Math.max(1, Math.min(Math.floor((innerWidth - 20) / 400), Math.floor((innerHeight - 80) / 620)));
+    for (const cv of document.querySelectorAll('canvas')) {
+      cv.style.width = `${400 * k}px`; cv.style.height = `${300 * k}px`;
+    }
+  });
+</script>
+</body>
+</html>

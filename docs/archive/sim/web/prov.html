@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOTE4 配网</title>
+<!--
+  配网页面原型 —— 手机连上设备热点（ZECTRIX_xxxx）后打开的那一页。
+
+  这个文件和别的预览不同：它是真东西。固件里会把这整页塞进 HTTP 服务器
+  （学官方那样压在几十 KB 以内），所以：
+    · 不引用任何外部资源（字体、图标、CDN 一律不用）
+    · 只用内联 CSS + 原生 JS
+    · 接口只有三个：GET /scan、POST /connect、GET /status
+
+  下面 JS 里的 mock 数据只在电脑上预览时生效；在设备上直接走真实接口。
+-->
+<style>
+  :root {
+    --bg: #f5f6f7;
+    --card: #fff;
+    --ink: #1a1a1a;
+    --sub: #6b7280;
+    --line: #e5e7eb;
+    --accent: #1a1a1a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    background: var(--ink); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 18px) 20px 18px;
+  }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .3px; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #b9bbc0; }
+  main { flex: 1; padding: 16px; overflow-y: auto; }
+  .hint {
+    font-size: 12px; color: var(--sub); margin: 0 4px 12px;
+    display: flex; justify-content: space-between;
+  }
+  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 12px; overflow: hidden; }
+  li { border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: 0; }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; cursor: pointer;
+  }
+  .row:active { background: #f0f1f2; }
+  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { font-size: 12px; color: var(--sub); }
+  .lock { width: 14px; height: 14px; flex: 0 0 auto; opacity: .55; }
+  /* 密码区：展开在列表项内部，不做弹窗——手机上弹窗容易挡住键盘 */
+  .form { padding: 0 16px 16px; display: none; gap: 10px; flex-direction: column; }
+  li.open .form { display: flex; }
+  li.open .row { background: #f0f1f2; }
+  input {
+    font: inherit; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fff; width: 100%;
+  }
+  input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .btn {
+    font: inherit; font-weight: 600; padding: 13px 16px; border: 0; border-radius: 10px;
+    background: var(--accent); color: #fff; width: 100%;
+  }
+  .btn:disabled { opacity: .4; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .status { text-align: center; padding: 64px 24px; }
+  .status .big { font-size: 17px; font-weight: 600; margin: 0 0 8px; }
+  .status p { margin: 0; color: var(--sub); font-size: 13px; }
+  .spinner {
+    width: 28px; height: 28px; margin: 0 auto 20px;
+    border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ok { font-size: 40px; line-height: 1; margin-bottom: 16px; }
+  footer { padding: 12px 16px calc(env(safe-area-inset-bottom) + 16px); }
+  footer .btn { margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>连接 Wi-Fi</h1>
+  <p id="devName">ZECTRIX NOTE4 · 正在等待配网</p>
+</header>
+
+<main id="main"></main>
+
+<footer id="footer"></footer>
+
+<script>
+// ---------- 接口层：设备上走真实接口，电脑上走 mock ----------
+const api = {
+  async scan() {
+    try {
+      const r = await fetch('/scan', { signal: AbortSignal.timeout(3000) });
+      if (r.ok) return await r.json();
+    } catch {}
+    // 预览用的假数据：故意混入 5G 和中文名，验证版式能不能扛住
+    return [
+      { ssid: 'MyWiFi_5G', rssi: -52, secure: true, band: '5G' },
+      { ssid: '家里的小米路由器', rssi: -61, secure: true, band: '2.4G' },
+      { ssid: 'TP-LINK_2.4G', rssi: -70, secure: true, band: '2.4G' },
+      { ssid: 'CMCC-Free', rssi: -78, secure: false, band: '2.4G' },
+      { ssid: 'Xiaomi_AX3000', rssi: -88, secure: true, band: '2.4G' },
+    ];
+  },
+  async connect(ssid, password) {
+    try {
+      const r = await fetch('/connect', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ssid, password }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (r.ok) return await r.json();
+    } catch {}
+    // 预览：假装连了 2 秒，然后成功
+    await new Promise((res) => setTimeout(res, 2000));
+    return { ok: true, ip: '192.0.2.37' };
+  },
+};
+
+// ---------- 视图 ----------
+const main = document.getElementById('main');
+const footer = document.getElementById('footer');
+const devName = document.getElementById('devName');
+
+const bars = (rssi) => {
+  // 信号强度用字符高度表达，避免引入图标文件
+  const level = rssi > -55 ? 3 : rssi > -70 ? 2 : 1;
+  return '▁▃▅'.split('').map((c, i) => (i < level ? c : '·')).join('');
+};
+
+async function renderList() {
+  devName.textContent = 'ZECTRIX NOTE4 · 正在等待配网';
+  main.innerHTML = '<p class="hint"><span>选择要连接的 Wi-Fi</span><span>只显示 2.4G</span></p><ul id="list"></ul>';
+  footer.innerHTML = '';
+  const list = document.getElementById('list');
+  // 设备只认 2.4G，列表里就不要出现 5G —— 列出来却点不了，比不列更让人困惑
+  const nets = (await api.scan()).filter((n) => n.band === '2.4G');
+
+  for (const net of nets) {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div class="row">
+        <span class="name">${net.ssid}</span>
+        <span class="meta">${bars(net.rssi)}</span>
+        ${net.secure ? '<svg class="lock" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm3 8H9V7a3 3 0 1 1 6 0v3Z"/></svg>' : ''}
+      </div>
+      <div class="form">
+        ${net.secure ? '<input type="password" placeholder="Wi-Fi 密码" autocomplete="off" enterkeyhint="go">' : ''}
+        <button class="btn">保存并连接</button>
+      </div>
+    `;
+    li.querySelector('.row').onclick = () => {
+      const open = li.classList.contains('open');
+      for (const other of list.children) other.classList.remove('open');
+      li.classList.toggle('open', !open);
+      li.querySelector('input')?.focus();
+    };
+    const btn = li.querySelector('.btn');
+    if (btn) {
+      btn.onclick = () => {
+        const pwd = li.querySelector('input')?.value ?? '';
+        if (net.secure && !pwd) { li.querySelector('input').focus(); return; }
+        startConnect(net.ssid, pwd);
+      };
+    }
+    list.appendChild(li);
+  }
+}
+
+async function startConnect(ssid, password) {
+  devName.textContent = 'ZECTRIX NOTE4 · 配网中';
+  main.innerHTML = `
+    <div class="status">
+      <div class="spinner"></div>
+      <p class="big">正在连接 ${ssid}</p>
+      <p>设备正在尝试接入，通常需要 5~10 秒</p>
+    </div>`;
+  footer.innerHTML = '';
+
+  const res = await api.connect(ssid, password);
+  if (res.ok) {
+    devName.textContent = 'ZECTRIX NOTE4 · 已联网';
+    main.innerHTML = `
+      <div class="status">
+        <div class="ok">✓</div>
+        <p class="big">已连接到 ${ssid}</p>
+        <p>设备 IP ${res.ip}，屏幕会显示连接结果。<br>你可以关闭这个页面了。</p>
+      </div>`;
+    footer.innerHTML = '<button class="btn ghost" onclick="renderList()">换一个网络</button>';
+  } else {
+    devName.textContent = 'ZECTRIX NOTE4 · 连接失败';
+    main.innerHTML = `
+      <div class="status">
+        <p class="big">连接失败</p>
+        <p>${res.reason || '密码可能不正确，或信号太弱'}</p>
+      </div>`;
+    footer.innerHTML = '<button class="btn" onclick="renderList()">重新选择</button>';
+  }
+}
+
+renderList();
+window.renderList = renderList;
+</script>
+</body>
+</html>

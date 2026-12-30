@@ -1,0 +1,22 @@
+{
+  "name": "zectrix-bridge-service",
+  "version": "1.0.0",
+  "description": "WebSocket桥接服务：ESP32设备 ↔ OpenCode + 拓竹打印机",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": ["websocket", "esp32", "opencode", "bambu"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.16.0",
+    "mqtt": "^5.3.0",
+    "eventsource": "^2.0.2",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  }
+}

@@ -1,0 +1,113 @@
+<svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    :root {
+      --lumi-ink: light-dark(#111111, #e8e8e8);
+      --lumi-inv: light-dark(#ffffff, #141517);
+      --lumi-muted: light-dark(#5f6368, #9aa0a6);
+      --lumi-dim: light-dark(#f2f0f0, #242528);
+      --lumi-screen: light-dark(#ffffff, #1b1c1f);
+      --lumi-outline: light-dark(#727676, #8e9196);
+      --lumi-hair: light-dark(#d8d8d8, #36383d);
+      --lumi-sans: 'Google Sans Flex', var(--font-family, 'Google Sans', sans-serif);
+      --lumi-mono: 'Google Sans Code', ui-monospace, monospace;
+    }
+    text { font-weight: 400; stroke: none; }
+    .screen-frame { fill: var(--lumi-screen); stroke: var(--lumi-outline); stroke-width: 1.5; }
+    .bar-dark { fill: var(--lumi-ink); stroke: none; }
+    .bar-mid { fill: var(--lumi-muted); stroke: none; }
+    .bar-light { fill: var(--lumi-hair); stroke: none; }
+    .bar-track { fill: var(--lumi-dim); stroke: var(--lumi-outline); stroke-width: 1; }
+    .hairline { fill: none; stroke: var(--lumi-hair); stroke-width: 1; }
+    .t-status { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-ink); }
+    .t-inv-16 { font-family: var(--lumi-sans); font-size: 16px; fill: var(--lumi-inv); }
+    .t-inv-12 { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-inv); }
+    .t-hero { font-family: var(--lumi-mono); font-size: 32px; fill: var(--lumi-ink); }
+    .t-12 { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-ink); }
+    .t-12-m { font-family: var(--lumi-sans); font-size: 12px; fill: var(--lumi-muted); }
+    .t-mono-12 { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-ink); }
+    .t-mono-12-m { font-family: var(--lumi-mono); font-size: 12px; fill: var(--lumi-muted); }
+  </style>
+
+  <rect class="screen-frame" x="140" y="20" width="400" height="300" rx="16" />
+
+  <!-- Top Status Bar (2nd dot active) -->
+  <text class="t-status" x="154" y="33" dominant-baseline="central">11/20 周五</text>
+  <rect class="bar-light" x="242" y="29" width="7" height="7" rx="1" />
+  <rect class="bar-dark" x="253" y="29" width="7" height="7" rx="1" />
+  <rect class="bar-light" x="264" y="29" width="7" height="7" rx="1" />
+  <text class="t-status" x="492" y="33" text-anchor="end" dominant-baseline="central">13:21</text>
+  <rect fill="none" stroke="var(--lumi-ink)" stroke-width="1" x="502" y="27" width="18" height="11" rx="2" />
+  <rect class="bar-dark" x="504" y="29" width="11" height="7" rx="1" />
+  <rect class="bar-dark" x="521" y="30" width="2" height="5" rx="1" />
+  <line class="hairline" x1="152" y1="45" x2="528" y2="45" />
+
+  <!-- 01 Header Bar: Monthly Spend & Pace -->
+  <rect class="bar-dark" x="152" y="50" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="61" dominant-baseline="central">01 本月费用</text>
+  <text class="t-inv-12" x="520" y="61" text-anchor="end" dominant-baseline="central">预算 64% · 已过20天</text>
+
+  <!-- Spend KPI + Budget Bar -->
+  <text class="t-hero" x="154" y="96" dominant-baseline="central">¥1,912</text>
+  <text class="t-12-m" x="278" y="102" dominant-baseline="central">/ ¥3,000</text>
+  <text class="t-mono-12" x="526" y="88" text-anchor="end" dominant-baseline="central">日均 ¥95.6</text>
+  <text class="t-mono-12-m" x="526" y="106" text-anchor="end" dominant-baseline="central">预计 ¥2,868</text>
+
+  <rect class="bar-track" x="154" y="120" width="372" height="10" rx="2" />
+  <rect class="bar-dark" x="154" y="120" width="238" height="10" rx="2" />
+  <text class="t-12-m" x="154" y="142" dominant-baseline="central">缓存累计已省 ¥1,420</text>
+  <text class="t-mono-12-m" x="526" y="142" text-anchor="end" dominant-baseline="central">距月底 10 天</text>
+
+  <!-- 02 Header Bar: 28-Day Heatmap -->
+  <rect class="bar-dark" x="152" y="158" width="376" height="22" rx="3" />
+  <text class="t-inv-16" x="160" y="169" dominant-baseline="central">02 近 28 天热力</text>
+  <text class="t-inv-12" x="520" y="169" text-anchor="end" dominant-baseline="central">连续活跃 18 天</text>
+
+  <!-- 4x7 Grayscale Heatmap Grid -->
+  <rect class="bar-light" x="156" y="192" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="175" y="192" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="194" y="192" width="15" height="15" rx="2" />
+  <rect class="bar-light" x="213" y="192" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="232" y="192" width="15" height="15" rx="2" />
+  <rect class="bar-light" x="251" y="192" width="15" height="15" rx="2" />
+  <rect class="bar-light" x="270" y="192" width="15" height="15" rx="2" />
+
+  <rect class="bar-mid" x="156" y="211" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="175" y="211" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="194" y="211" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="213" y="211" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="232" y="211" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="251" y="211" width="15" height="15" rx="2" />
+  <rect class="bar-light" x="270" y="211" width="15" height="15" rx="2" />
+
+  <rect class="bar-dark" x="156" y="230" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="175" y="230" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="194" y="230" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="213" y="230" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="232" y="230" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="251" y="230" width="15" height="15" rx="2" />
+  <rect class="bar-mid" x="270" y="230" width="15" height="15" rx="2" />
+
+  <rect class="bar-mid" x="156" y="249" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="175" y="249" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="194" y="249" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="213" y="249" width="15" height="15" rx="2" />
+  <rect class="bar-dark" x="232" y="249" width="15" height="15" rx="2" />
+  <rect fill="none" stroke="var(--lumi-outline)" stroke-width="1" stroke-dasharray="2 2" x="251" y="249" width="15" height="15" rx="2" />
+  <rect fill="none" stroke="var(--lumi-outline)" stroke-width="1" stroke-dasharray="2 2" x="270" y="249" width="15" height="15" rx="2" />
+
+  <!-- Right-side 28d Stats -->
+  <line class="hairline" x1="302" y1="192" x2="302" y2="264" />
+  <text class="t-12-m" x="316" y="201" dominant-baseline="central">28日均</text>
+  <text class="t-mono-12" x="526" y="201" text-anchor="end" dominant-baseline="central">1.29亿 / 天</text>
+
+  <text class="t-12-m" x="316" y="228" dominant-baseline="central">峰值日</text>
+  <text class="t-mono-12" x="526" y="228" text-anchor="end" dominant-baseline="central">2.14亿 (11/12)</text>
+
+  <text class="t-12-m" x="316" y="255" dominant-baseline="central">单日最高</text>
+  <text class="t-mono-12" x="526" y="255" text-anchor="end" dominant-baseline="central">¥138.40</text>
+
+  <!-- Bottom Bar -->
+  <line class="hairline" x1="152" y1="291" x2="528" y2="291" />
+  <text class="t-12-m" x="154" y="306" dominant-baseline="central">侧键: 切页 (2/3)</text>
+  <text class="t-12" x="526" y="306" text-anchor="end" dominant-baseline="central">按圆钮: 每日账单 ›</text>
+</svg>

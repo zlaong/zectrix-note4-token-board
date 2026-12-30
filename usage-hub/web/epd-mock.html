@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>墨水屏示意稿 · 400×300</title>
+<style>
+  /* 真实面板：400×300，1bpp（只有黑白），中文仅 16px 一档、数字另有 48px 一档。
+     这里用绝对定位把每个元素钉在像素上，方便后续按坐标写进固件。
+     本页只展示「今天」，历史类信息留给后续页面。 */
+  html, body { margin: 0; background: #e9e7e2; font-family: "PingFang SC", "Helvetica Neue", sans-serif; }
+  body { padding: 20px; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; color: #444; }
+  .bar button { font: inherit; padding: 3px 10px; border: 1px solid #999; background: #fff; border-radius: 3px; cursor: pointer; }
+  .bar button.on { background: #111; color: #fff; border-color: #111; }
+  .stage { width: 400px; height: 300px; }
+  #screen {
+    width: 400px; height: 300px; background: #fff; color: #000; position: relative;
+    overflow: hidden; border: 1px solid #bbb; box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    -webkit-font-smoothing: none; font-kerning: none; transform-origin: top left;
+  }
+  #screen > * { position: absolute; }
+  .t16 { font-size: 16px; line-height: 16px; white-space: nowrap; }
+  .t16b { font-size: 16px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+  .big { font-size: 46px; line-height: 46px; font-weight: 600; letter-spacing: -1px; font-family: "Helvetica Neue", Arial, sans-serif; }
+  .rule { height: 1px; background: #000; left: 0; width: 400px; }
+  .r { text-align: right; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; }
+  .bars i { width: 12px; background: #000; display: block; }
+  .meter { height: 8px; border: 1px solid #000; box-sizing: border-box; }
+  .meter b { display: block; height: 100%; background: #000; }
+  /* 1bpp 下的环形图：主扇区实心黑，次扇区用 25% 网点，靠图例区分 */
+  .donut { position: relative; width: 68px; height: 68px; border: 1px solid #000; border-radius: 50%; box-sizing: border-box; }
+  .donut .seg { position: absolute; inset: 0; border-radius: 50%; }
+  .donut .main { background: conic-gradient(#000 0 var(--p, 0deg), transparent 0); }
+  .donut .rest {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='1' height='1' fill='%23000'/></svg>");
+    -webkit-mask: conic-gradient(transparent 0 var(--p, 0deg), #000 0);
+    mask: conic-gradient(transparent 0 var(--p, 0deg), #000 0);
+  }
+  .donut .sep {
+    background: conic-gradient(from calc(var(--p, 0deg) - 2deg), #fff 0 4deg, transparent 4deg);
+  }
+  .donut .hole {
+    position: absolute; inset: 13px; background: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sw { display: inline-block; width: 8px; height: 8px; border: 1px solid #000; box-sizing: border-box; vertical-align: middle; }
+  .sw.on { background: #000; }
+  .sw.off { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='1' height='1' fill='%23000'/></svg>"); }
+  .warn { left: 0; width: 400px; height: 20px; background: #000; color: #fff; display: flex; align-items: center; padding: 0 8px; box-sizing: border-box; }
+  .note { margin-top: 14px; font-size: 12px; color: #555; line-height: 1.7; max-width: 400px; }
+  .note b { color: #222; }
+  /* 无头渲染模式：页面只有 400×300 画布本身，供 Chrome --screenshot 直接抓图 */
+  html.raw, html.raw body { padding: 0; margin: 0; background: #fff; overflow: hidden; }
+  html.raw .bar, html.raw .note { display: none; }
+  html.raw .stage { width: 400px; height: 300px; }
+  html.raw #screen { transform: none; border: 0; box-shadow: none; position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button data-z="1" class="on">1:1</button>
+    <button data-z="2">2×</button>
+    <span>实际像素 400×300</span>
+  </div>
+
+  <div class="stage">
+    <div id="screen">
+      <!-- ① 状态行 y=0..23 -->
+      <div class="t16" id="date" style="left:8px; top:4px"></div>
+      <div class="t16 r" id="clock" style="left:250px; width:76px; top:4px"></div>
+      <div style="left:332px; top:9px; width:20px; height:10px">
+        <b id="w1" style="position:absolute; left:0; bottom:0; width:4px; background:#000"></b>
+        <b id="w2" style="position:absolute; left:5px; bottom:0; width:4px; background:#000"></b>
+        <b id="w3" style="position:absolute; left:10px; bottom:0; width:4px; background:#000"></b>
+      </div>
+      <div style="left:360px; top:7px; width:30px; height:12px; border:1px solid #000; box-sizing:border-box">
+        <b id="bat" style="display:block; width:72%; height:100%; background:#000"></b>
+      </div>
+      <div style="left:391px; top:10px; width:2px; height:6px; background:#000"></div>
+      <div class="rule" style="top:24px"></div>
+
+      <!-- ② 今日总量 / 今日费用  y=28..96 -->
+      <div class="t16" style="left:8px; top:30px">今日总量</div>
+      <div class="big" id="todayNum" style="left:8px; top:46px"></div>
+      <div class="t16" id="todayUnit" style="left:128px; top:74px"></div>
+
+      <div class="t16" style="left:236px; top:30px">今日费用</div>
+      <div class="t16b" id="cost" style="left:236px; top:52px"></div>
+      <div class="t16" id="hit" style="left:236px; top:76px"></div>
+      <div class="rule" style="top:102px"></div>
+
+      <!-- ③ 今日小时 y=106..184 -->
+      <div class="t16" style="left:8px; top:108px">今日小时</div>
+      <div class="t16 r" id="peak" style="left:200px; width:192px; top:108px"></div>
+      <div class="bars" id="hours" style="left:8px; top:126px; height:56px"></div>
+      <div class="rule" style="top:184px"></div>
+
+      <!-- ④ 左下：分机占比（环形图 + 图例） -->
+      <div class="t16" style="left:8px; top:192px">分机占比</div>
+      <div class="donut" id="donut" style="left:8px; top:208px">
+        <b class="seg main"></b><b class="seg rest"></b><b class="seg sep"></b>
+        <span class="hole"><i class="t16b" id="donutPct" style="font-style:normal"></i></span>
+      </div>
+      <div class="t16" id="leg1" style="left:86px; top:212px"></div>
+      <div class="t16" id="leg2" style="left:86px; top:238px"></div>
+
+      <!-- ⑤ 右：今日构成 -->
+      <div class="t16" style="left:216px; top:192px">今日构成</div>
+      <div class="t16" style="left:216px; top:214px">缓存读取</div>
+      <div class="t16b r" id="cCache" style="left:304px; width:88px; top:214px"></div>
+      <div class="t16" style="left:216px; top:236px">输入</div>
+      <div class="t16b r" id="cIn" style="left:304px; width:88px; top:236px"></div>
+      <div class="t16" style="left:216px; top:258px">输出</div>
+      <div class="t16b r" id="cOut" style="left:304px; width:88px; top:258px"></div>
+
+      <!-- ⑥ 底行：工具摘要（异常时被告警条替换） -->
+      <div class="t16" id="foot" style="left:8px; top:280px"></div>
+      <div class="warn t16" id="warn" style="top:276px; display:none"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>这是早期的版式草稿，已经过期。</b>设备上真正推送的画面由
+    <code>src/panel-render.js</code> 逐像素绘制（同一套 16px 点阵中文字模、零抗锯齿），
+    版式以那份代码为准；本页只留作快速比对思路，浏览器渲染出的抗锯齿字
+    <b>不要</b>再拿去推设备。
+  </div>
+
+<script>
+const WEEK = ['日','一','二','三','四','五','六'];
+// ?raw=1：无头渲染模式，页面只剩 400×300 画布
+if (/[?&]raw=1/.test(location.search)) {
+  document.documentElement.classList.add('raw');
+  document.title = 'panel';
+}
+const fmtTokens = (n) => (n == null ? '–' : n >= 1e8 ? (n / 1e8).toFixed(2) + '亿' : n >= 1e4 ? (n / 1e4).toFixed(0) + '万' : String(Math.round(n)));
+const fmtMoney = (n) => (n == null ? '–' : '¥' + n.toFixed(2));
+const set = (id, v) => { document.getElementById(id).textContent = v; };
+
+function render(s) {
+  const d = new Date(s.generatedAt);
+  set('date', `用量 · ${d.getMonth() + 1}/${d.getDate()} 周${WEEK[d.getDay()]}`);
+  set('clock', `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+
+  // 今日总量：48px 字模只有数字，单位用 16px 中文另放
+  const total = s.today.total;
+  const big = total >= 1e8 ? (total / 1e8).toFixed(2) : (total / 1e4).toFixed(0);
+  set('todayNum', big);
+  set('todayUnit', total >= 1e8 ? '亿 token' : '万 token');
+  document.getElementById('todayUnit').style.left = `${20 + big.length * 27}px`;
+
+  set('cost', fmtMoney(s.today.costCny));
+  const side = s.today.cacheRead + s.today.input;
+  set('hit', `缓存命中 ${side ? Math.round((s.today.cacheRead / side) * 100) : 0}%`);
+
+  const peak = Math.max(1, ...s.hourly.map((h) => h.total));
+  document.getElementById('hours').innerHTML = s.hourly
+    .map((h) => `<i style="height:${h.total ? Math.max(2, Math.round((h.total / peak) * 56)) : 0}px"></i>`)
+    .join('');
+  set('peak', `峰值 ${String(s.peakHour.hour).padStart(2, '0')}:00 · ${fmtTokens(s.peakHour.total)}`);
+
+  const tools = (s.tools || []).slice(0, 2);
+  const sum = (s.tools || []).reduce((a, t) => a + t.total, 0) || 1;
+  set('foot', tools.length
+    ? '工具 ' + tools.map((t) => `${t.label || t.source} ${Math.round((t.total / sum) * 100)}%`).join(' · ')
+    : '');
+
+  // 分机环形图：主扇区实心，次扇区网点；图例给出准确数字
+  const nodes = [...(s.nodes || [])].sort((a, b) => b.shareToday - a.shareToday);
+  const donut = document.getElementById('donut');
+  const legend = [document.getElementById('leg1'), document.getElementById('leg2')];
+  if (nodes.length >= 2) {
+    const mainPct = Math.round(nodes[0].shareToday * 100);
+    donut.style.setProperty('--p', mainPct * 3.6 + 'deg');
+    set('donutPct', mainPct + '%');
+    nodes.slice(0, 2).forEach((n, i) => {
+      const pct = Math.round(n.shareToday * 100);
+      legend[i].innerHTML = `<span class="sw ${i === 0 ? 'on' : 'off'}"></span> ${n.label.replace(' Pro', '')} ${pct}%`;
+      legend[i].style.top = `${210 + i * 26}px`;
+    });
+  } else if (nodes.length === 1) {
+    donut.style.setProperty('--p', '360deg');
+    set('donutPct', '100%');
+    legend[0].innerHTML = `<span class="sw on"></span> ${nodes[0].label}`;
+    legend[1].innerHTML = '';
+  }
+
+  set('cCache', fmtTokens(s.today.cacheRead));
+  set('cIn', fmtTokens(s.today.input));
+  set('cOut', fmtTokens(s.today.output));
+
+  // 只有「数据不完整」才告警：节点不可达。未定价模型不上设备（留在网页看板）
+  const failed = s.failedNodes || [];
+  if (failed.length) {
+    const w = document.getElementById('warn');
+    w.style.display = 'flex';
+    w.textContent = `⚠ ${failed.map((f) => f.label).join(' / ')} 不可达，仅含其余机器`;
+    document.getElementById('foot').style.display = 'none';
+  }
+}
+
+fetch('snapshot.json?t=' + Date.now())
+  .then((r) => r.json())
+  .then(render)
+  .catch((e) => set('date', '快照读取失败'));
+
+const screen = document.getElementById('screen');
+document.querySelectorAll('.bar button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.bar button').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    const z = Number(b.dataset.z);
+    screen.style.transform = `scale(${z})`;
+    document.querySelector('.stage').style.width = `${400 * z}px`;
+    document.querySelector('.stage').style.height = `${300 * z}px`;
+  });
+});
+</script>
+</body>
+</html>

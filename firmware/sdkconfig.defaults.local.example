@@ -1,0 +1,4 @@
+# 复制为 sdkconfig.defaults.local 并填写（该文件不入库）
+# 修改后需删除 sdkconfig 或执行 idf.py reconfigure 才会生效
+CONFIG_APP_WIFI_SSID="your-ssid"
+CONFIG_APP_WIFI_PASSWORD="your-password"

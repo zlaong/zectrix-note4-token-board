@@ -1,0 +1,14 @@
+menu "ZECTRIX Firmware"
+
+    config APP_WIFI_SSID
+        string "开发用 Wi-Fi SSID"
+        default ""
+        help
+            开发阶段自动连接的 Wi-Fi。留空则跳过自动连接。
+            请在 sdkconfig.defaults.local（不入库）中填写。
+
+    config APP_WIFI_PASSWORD
+        string "开发用 Wi-Fi 密码"
+        default ""
+
+endmenu
