@@ -23,7 +23,6 @@ struct AppState {
     int power_cursor = 0;  // 电源页：0=重启 1=关机
     int sync_min = 10;  // 默认 10 分钟；设置页可在 5/10/30/60 之间切
     bool partial_refresh = true;
-    bool dark_skin = false;   // 暗黑皮肤：整幅画面反色（二维码页/关机画面除外）
     const char* tip = nullptr;
 
     // 0 = 通用列表（分时 / 分机 / 关于设备）

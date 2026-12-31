@@ -1765,33 +1765,17 @@ void MonthApp(ZectrixCanvas* c, const UiEnv& env) {
     DrawSidePills(c);
 }
 void SettingsApp(ZectrixCanvas* c, const AppState& st, const UiEnv& env) {
-    constexpr int kRowsPerPage = 5;
-    constexpr int kRowCount = 7;
-    const int page_count = (kRowCount + kRowsPerPage - 1) / kRowsPerPage;
-    const int page = st.set_cursor / kRowsPerPage;
-    const int first = page * kRowsPerPage;
-    const int rows = std::min(kRowsPerPage, kRowCount - first);
-
     ZxText(c, ZxFont::k16, 20, 7, "系统设置", ZxAlign::kLeft, ZxMode::kInk);
-    char pager[16];
-    snprintf(pager, sizeof(pager), "%d/%d", page + 1, page_count);
-    ZxText(c, ZxFont::k12, 92, 10, pager, ZxAlign::kLeft, ZxMode::kSub);
     ZxText(c, ZxFont::k12, 380, 10, "长按返回看板", ZxAlign::kRight, ZxMode::kSub);
     c->FillRectLevel(20, 32, 360, 2, 0);
 
-    // 右侧页位：沿用看板的竖条槽位，1bpp 下用长短区分当前页/其他页
-    for (int i = 0; i < page_count; ++i) {
-        const int slot_y = 130 + i * 22;
-        if (i == page) ZxFillRoundRectLevel(c, 390, slot_y, 3, 18, 2, 0);
-        else ZxFillRoundRectLevel(c, 390, slot_y + 6, 3, 6, 1, 0);
-    }
-
-    // 每页最多 5 行：行高 44、节距 50，顶部对齐；翻页不拉高行
+    // 6 行等高等距：行高 38、节距 43，分隔线居中落在行间空隙
     constexpr int kRowTop = 39;
-    constexpr int kRowPitch = 50;
-    constexpr int kRowH = 44;
-    const char* labels[kRowCount] = {"刷新频率", "月度预算", "Wi-Fi 网络", "刷新模式",
-                                     "深色模式", "关于设备", "电源"};
+    constexpr int kRowPitch = 43;
+    constexpr int kRowH = 38;
+    constexpr int kRowCount = 6;
+    const char* labels[kRowCount] = {"刷新频率", "月度预算", "Wi-Fi 网络",
+                                     "刷新模式", "关于设备", "电源"};
     char values[kRowCount][48] = {};
     snprintf(values[0], sizeof(values[0]), "%d 分钟", st.sync_min);
     const double budget = env.data != nullptr ? env.data->month_budget : 0;
@@ -1800,31 +1784,29 @@ void SettingsApp(ZectrixCanvas* c, const AppState& st, const UiEnv& env) {
     snprintf(values[2], sizeof(values[2]), "%s", env.ssid[0] != 0 ? env.ssid : "未配置");
     snprintf(values[3], sizeof(values[3]), "%s",
              st.partial_refresh ? "局刷优先" : "整屏全刷");
-    snprintf(values[4], sizeof(values[4]), "%s", st.dark_skin ? "开启" : "关闭");
-    snprintf(values[5], sizeof(values[5]), "NOTE 4 \xc2\xb7 %s",
+    snprintf(values[4], sizeof(values[4]), "NOTE 4 \xc2\xb7 %s",
              env.version != nullptr && env.version[0] != 0 ? env.version : "v0.1");
-    snprintf(values[6], sizeof(values[6]), "重启 / 关机");
+    snprintf(values[5], sizeof(values[5]), "重启 / 关机");
 
-    for (int j = 0; j < rows; ++j) {
-        const int i = first + j;
-        const int top = kRowTop + j * kRowPitch;
+    for (int i = 0; i < kRowCount; ++i) {
+        const int top = kRowTop + i * kRowPitch;
         const bool on = i == st.set_cursor;
         if (on) ZxFillRoundRectLevel(c, 20, top, 360, kRowH, 4, 0);
         const ZxMode label_mode = on ? ZxMode::kPaper : ZxMode::kInk;
         const ZxMode value_mode = on ? ZxMode::kPaper : ZxMode::kSub;
-        ZxText(c, ZxFont::k16, 34, top + 14, labels[i], ZxAlign::kLeft, label_mode);
-        if (i == 5) {
-            ZxText(c, ZxFont::k12, 366, top + 16, values[i], ZxAlign::kRight, value_mode);
+        ZxText(c, ZxFont::k16, 34, top + 11, labels[i], ZxAlign::kLeft, label_mode);
+        if (i == 4) {
+            ZxText(c, ZxFont::k12, 366, top + 13, values[i], ZxAlign::kRight, value_mode);
         } else {
             char fitted[48];
             FitText(ZxFont::k16, values[i], 260, fitted, sizeof(fitted));
-            ZxText(c, ZxFont::k16, 356, top + 14, fitted, ZxAlign::kRight, value_mode);
-            Chevron(c, 363, top + 19, false, value_mode);
+            ZxText(c, ZxFont::k16, 356, top + 11, fitted, ZxAlign::kRight, value_mode);
+            Chevron(c, 363, top + 16, false, value_mode);
         }
-        if (j + 1 < rows) {
-            const int divider_y = top + kRowH + 2;
-            for (int x = 20; x < 380; x += 4) c->FillRectLevel(x, divider_y, 1, 1, 0);
-        }
+    }
+    for (int i = 0; i < kRowCount - 1; ++i) {
+        const int divider_y = kRowTop + i * kRowPitch + kRowH + 2;
+        for (int x = 20; x < 380; x += 4) c->FillRectLevel(x, divider_y, 1, 1, 0);
     }
 }
 /** 「＋」不在点阵字库里（画出来是一块乱码），手画一个 9×9 的加号 */
@@ -1975,7 +1957,7 @@ const UiTab kUiTabs[] = {
 };
 const int kUiTabCount = static_cast<int>(sizeof(kUiTabs) / sizeof(kUiTabs[0]));
 
-static void UiDrawRaw(ZectrixCanvas* canvas, const AppState& st, const UiEnv& env) {
+void UiDraw(ZectrixCanvas* canvas, const AppState& st, const UiEnv& env) {
     canvas->Clear(true);
 
     switch (st.view) {
@@ -2028,14 +2010,4 @@ static void UiDrawRaw(ZectrixCanvas* canvas, const AppState& st, const UiEnv& en
     (void)mid;
     TipBar(canvas, st.tip);
     if (st.drawer) Drawer(canvas, st, env);
-}
-
-void UiDraw(ZectrixCanvas* canvas, const AppState& st, const UiEnv& env) {
-    UiDrawRaw(canvas, st, env);
-    // 二维码配网页保持白底（扫码器需要高对比），关机画面保持设计稿浅色；
-    // 其余界面统一在绘制完成后整幅反相，暗黑皮肤无需逐页改色。
-    if (st.dark_skin && st.view != AppState::View::kProv &&
-        st.view != AppState::View::kOff) {
-        canvas->Invert();
-    }
 }

@@ -62,7 +62,6 @@ static int64_t g_sleep_base_us = 0;
 constexpr const char* kCacheNamespace = "zxcache";
 constexpr const char* kCacheKey = "snap";
 constexpr const char* kSettingsNamespace = "zxsettings";
-constexpr const char* kSetDark = "dark";
 constexpr const char* kSetSync = "sync";
 constexpr const char* kSetPartial = "part";
 
@@ -1243,14 +1242,9 @@ void App::ActivateSetting() {
             Render();
             return;
         case 4:
-            st_.dark_skin = !st_.dark_skin;
-            SaveSettings();
-            Render(true);  // 整屏反色，必须全刷
-            return;
-        case 5:
             OpenAbout();
             return;
-        case 6:
+        case 5:
             OpenPower();
             return;
         default:
@@ -1623,8 +1617,8 @@ void App::HandleKey(const ZectrixButtonEvent& event) {
             Render(true);
             return;
         }
-        if (up) st_.set_cursor = (st_.set_cursor + 6) % 7;
-        else if (down) st_.set_cursor = (st_.set_cursor + 1) % 7;
+        if (up) st_.set_cursor = (st_.set_cursor + 5) % 6;
+        else if (down) st_.set_cursor = (st_.set_cursor + 1) % 6;
         else if (ok) { ActivateSetting(); return; }
         Render();
         return;
@@ -1768,10 +1762,8 @@ void App::ConnectWithUi(bool offline_fallback, const char* ssid_hint) {
 void App::LoadSettings() {
     nvs_handle_t h = 0;
     if (nvs_open(kSettingsNamespace, NVS_READONLY, &h) != ESP_OK) return;
-    uint8_t dark = 0;
     uint8_t sync = 0;
     uint8_t part = 0;
-    if (nvs_get_u8(h, kSetDark, &dark) == ESP_OK) st_.dark_skin = dark != 0;
     if (nvs_get_u8(h, kSetSync, &sync) == ESP_OK &&
         (sync == 5 || sync == 10 || sync == 15 || sync == 30 || sync == 60)) {
         st_.sync_min = sync;
@@ -1783,7 +1775,6 @@ void App::LoadSettings() {
 void App::SaveSettings() {
     nvs_handle_t h = 0;
     if (nvs_open(kSettingsNamespace, NVS_READWRITE, &h) != ESP_OK) return;
-    nvs_set_u8(h, kSetDark, st_.dark_skin ? 1 : 0);
     nvs_set_u8(h, kSetSync, static_cast<uint8_t>(st_.sync_min));
     nvs_set_u8(h, kSetPartial, st_.partial_refresh ? 1 : 0);
     nvs_commit(h);

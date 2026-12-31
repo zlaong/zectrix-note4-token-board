@@ -97,8 +97,8 @@ int main(int argc, char** argv) {
     env.time_valid = true;
     env.version = "2b7d656";
 
-    // 一屏一屏地过：名字（也是文件名） + 状态 + 环境；同时输出一套暗黑（-dark）预览
-    const auto render_one = [&](const char* name, const AppState& st, const UiEnv& e) {
+    // 一屏一屏地过：名字（也是文件名） + 状态 + 环境
+    const auto render = [&](const char* name, const AppState& st, const UiEnv& e) {
         ZectrixCanvas canvas;
         canvas.SetGrayBuffer(g_gray);
         canvas.Clear(true);
@@ -110,14 +110,6 @@ int main(int argc, char** argv) {
         snprintf(path, sizeof(path), "%s/%s.bw.pgm", out_dir, name);
         WritePgmInk(path, canvas);
         printf("✓ %s\n", name);
-    };
-    const auto render = [&](const char* name, const AppState& st, const UiEnv& e) {
-        render_one(name, st, e);
-        char dark_name[128];
-        snprintf(dark_name, sizeof(dark_name), "%s-dark", name);
-        AppState dark = st;
-        dark.dark_skin = true;
-        render_one(dark_name, dark, e);
     };
 
     // ---------- 开机 / 看板三页 / 三个明细 ----------
@@ -155,10 +147,6 @@ int main(int argc, char** argv) {
         set.app = 1;
         set.set_cursor = 0;
         render("08-settings", set, env);
-
-        AppState set2 = set;
-        set2.set_cursor = 5;
-        render("08b-settings-page2", set2, env);
 
         const char* ssids[3] = {"home-wifi", "Studio-WiFi", "ZECTRIX-OFFICE"};
         AppState list = set;

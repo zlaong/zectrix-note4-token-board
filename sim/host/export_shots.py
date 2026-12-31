@@ -42,17 +42,6 @@ SHOTS = [
     "21-shutdown",
 ]
 
-# 暗黑皮肤预览（host_shot 额外输出的 -dark 版本）
-DARK_SHOTS = [
-    "02-today",
-    "04-month",
-    "06-models",
-    "08-settings",
-    "08b-settings-page2",
-    "11-drawer",
-    "17-connecting",
-    "20-power",
-]
 
 
 def main() -> int:
@@ -65,15 +54,6 @@ def main() -> int:
             continue
         shutil.copyfile(src, os.path.join(DST, f"{name}.png"))
         print(f"✓ docs/screenshots/{name}.png")
-    dark_dst = os.path.join(DST, "dark")
-    os.makedirs(dark_dst, exist_ok=True)
-    for name in DARK_SHOTS:
-        src = os.path.join(SRC, f"{name}-dark.png")
-        if os.path.exists(src):
-            shutil.copyfile(src, os.path.join(dark_dst, f"{name}.png"))
-            print(f"✓ docs/screenshots/dark/{name}.png")
-        else:
-            missing.append(f"{name}-dark")
     if missing:
         print(f"⚠ 还没渲染：{', '.join(missing)}", file=sys.stderr)
         print("  → 先跑 ./sim/host/host_shot sim/host/out && python3 sim/host/pnm2png.py sim/host/out", file=sys.stderr)

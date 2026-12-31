@@ -39,8 +39,6 @@ public:
     /** 带墨量的落点：0 = 墨黑，15 = 纸白，中间是灰。同时同步 1bpp 平面（按 8 分界） */
     void PixelLevel(int x, int y, uint8_t level);
     void FillRectLevel(int x, int y, int width, int height, uint8_t level);
-    /** 整幅反色：1bpp 逐字节取反，4bpp 每个像素 15-level 取反（用于暗黑皮肤） */
-    void Invert();
 
 private:
     void WriteGray(int x, int y, uint8_t level);
