@@ -95,6 +95,18 @@ void ZectrixCanvas::FillRectLevel(int x, int y, int width, int height, uint8_t l
     }
 }
 
+void ZectrixCanvas::Invert() {
+    for (uint8_t& byte : pixels_) byte = static_cast<uint8_t>(~byte);
+    if (gray_ != nullptr) {
+        for (size_t i = 0; i < ZECTRIX_EPD_4BPP_FRAME_BYTES; ++i) {
+            const uint8_t v = gray_[i];
+            const uint8_t hi = static_cast<uint8_t>(15 - (v >> 4));
+            const uint8_t lo = static_cast<uint8_t>(15 - (v & 0x0F));
+            gray_[i] = static_cast<uint8_t>((hi << 4) | lo);
+        }
+    }
+}
+
 void ZectrixCanvas::Pixel(int x, int y, bool black) {
     if (x < 0 || x >= kWidth || y < 0 || y >= kHeight) {
         return;

@@ -61,6 +61,10 @@ static int64_t g_sleep_base_us = 0;
 // 上一次成功拉到的数据存这里：断网 / 重启之后先把旧数据摆出来，别留一片空白。
 constexpr const char* kCacheNamespace = "zxcache";
 constexpr const char* kCacheKey = "snap";
+constexpr const char* kSettingsNamespace = "zxsettings";
+constexpr const char* kSetDark = "dark";
+constexpr const char* kSetSync = "sync";
+constexpr const char* kSetPartial = "part";
 
 // 柱状图占用的纵向范围：这一段只能走灰阶，不能走黑白局刷
 constexpr int kChartTop = 160;
@@ -163,6 +167,8 @@ public:
 
 private:
     void InitHardware();
+    void LoadSettings();
+    void SaveSettings();
     void ServiceChargeLed();
     void ServiceLowBattery();
     void ServiceUsbAwake();
@@ -1221,6 +1227,7 @@ void App::ActivateSetting() {
                            : st_.sync_min == 15 ? 30
                            : st_.sync_min == 30 ? 60
                                                 : 5;
+            SaveSettings();
             Render();
             return;
         case 1:
@@ -1232,12 +1239,18 @@ void App::ActivateSetting() {
             return;
         case 3:
             st_.partial_refresh = !st_.partial_refresh;
+            SaveSettings();
             Render();
             return;
         case 4:
-            OpenAbout();
+            st_.dark_skin = !st_.dark_skin;
+            SaveSettings();
+            Render(true);  // 整屏反色，必须全刷
             return;
         case 5:
+            OpenAbout();
+            return;
+        case 6:
             OpenPower();
             return;
         default:
@@ -1610,8 +1623,8 @@ void App::HandleKey(const ZectrixButtonEvent& event) {
             Render(true);
             return;
         }
-        if (up) st_.set_cursor = (st_.set_cursor + 5) % 6;
-        else if (down) st_.set_cursor = (st_.set_cursor + 1) % 6;
+        if (up) st_.set_cursor = (st_.set_cursor + 6) % 7;
+        else if (down) st_.set_cursor = (st_.set_cursor + 1) % 7;
         else if (ok) { ActivateSetting(); return; }
         Render();
         return;
@@ -1750,6 +1763,31 @@ void App::ConnectWithUi(bool offline_fallback, const char* ssid_hint) {
         Render(true);
         ESP_LOGW(kTag, "Wi-Fi 没连上，%s", offline_fallback ? "先按离线看板用" : "配网失败");
     }
+}
+
+void App::LoadSettings() {
+    nvs_handle_t h = 0;
+    if (nvs_open(kSettingsNamespace, NVS_READONLY, &h) != ESP_OK) return;
+    uint8_t dark = 0;
+    uint8_t sync = 0;
+    uint8_t part = 0;
+    if (nvs_get_u8(h, kSetDark, &dark) == ESP_OK) st_.dark_skin = dark != 0;
+    if (nvs_get_u8(h, kSetSync, &sync) == ESP_OK &&
+        (sync == 5 || sync == 10 || sync == 15 || sync == 30 || sync == 60)) {
+        st_.sync_min = sync;
+    }
+    if (nvs_get_u8(h, kSetPartial, &part) == ESP_OK) st_.partial_refresh = part != 0;
+    nvs_close(h);
+}
+
+void App::SaveSettings() {
+    nvs_handle_t h = 0;
+    if (nvs_open(kSettingsNamespace, NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u8(h, kSetDark, st_.dark_skin ? 1 : 0);
+    nvs_set_u8(h, kSetSync, static_cast<uint8_t>(st_.sync_min));
+    nvs_set_u8(h, kSetPartial, st_.partial_refresh ? 1 : 0);
+    nvs_commit(h);
+    nvs_close(h);
 }
 
 bool App::LoadData() {
@@ -1897,6 +1935,7 @@ void App::Run() {
     tzset();
 
     InitHardware();
+    LoadSettings();
     ZxBatteryLogInit();
     charge_start_epoch_ = ZxBatteryLoadChargeStart();
     {
