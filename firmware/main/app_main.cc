@@ -102,6 +102,8 @@ static uint8_t* g_gray_frame = nullptr;
 //   4) 脏区包围框超过整屏 50% → 全刷（都这么大一块了，不如顺手清残影）；
 //   5) 局刷报错 → 立刻全刷补救。
 constexpr int kMaxPartialStreak = 8;
+// 灰阶刷新攒到这个次数也要来一次深度清屏（白底 1bpp + 灰阶4）
+constexpr int kMaxGrayRefreshStreak = 6;
 constexpr int kMaxDirtyScreens = 3;
 // 局刷窗口超过屏幕这个比例就直接全刷。灰阶带刷和全刷耗时几乎一样
 // （1.36s vs 1.33s），但前者只会把这一大块推黑再拉回来，看着像花屏。
@@ -165,7 +167,8 @@ private:
     void ServiceLowBattery();
     void ServiceUsbAwake();
     void Render(bool force_full = false);
-    void FullRefresh(const char* reason);
+    void FullRefresh(const char* reason, bool clean_base = false);
+    esp_err_t CleanWhiteBase();
     bool GrayBoard() const;
     bool GrayPosterWanted() const;
     void ShowGrayPoster();
@@ -224,6 +227,7 @@ private:
     bool rtc_written_ = false;         // 有没有成功写过一次（第一次要立刻写）
     uint32_t last_activity_ms_ = 0;  // 最后一次按键 / 重绘，用来判断「停手多久了」
     uint32_t last_full_ms_ = 0;      // 上一次全刷的时间
+    uint32_t last_deep_ms_ = 0;      // 上一次带白底重置的深度清屏时间
     bool gray_poster_ = false;       // 屏幕上现在是一帧灰阶海报
     int last_tab_ = -1;              // 上一帧在第几页（用来识别切页）
     bool user_action_ = false;       // 这次变化是按键引起的（而不是定时同步）
@@ -237,7 +241,9 @@ private:
     uint32_t charge_start_epoch_ = 0;  // 同上，墙钟秒；存 NVS，重启不丢
     bool plugged_last_ = false;      // 上一轮的插电状态，用来抓「刚插上」
     int partial_count_ = 0;       // 连续局刷次数，攒够了做一次全刷清残影
+    int gray_since_deep_ = 0;     // 距上次深度清屏累计的灰阶刷新次数
     uint64_t dirty_since_full_ = 0;  // 自上次全刷以来累计刷过的像素（残影预算）
+    uint64_t dirty_since_deep_ = 0;  // 自上次深度清屏以来累计刷过的面积
 
     // 调试口保活：ESP32-S3 进轻睡眠会把 USB PHY 关掉，Mac 就认不出串口。
     // 插着电 / 停在「关于设备」时拿 NO_LIGHT_SLEEP 锁，别让 CPU 真的睡下去。
@@ -297,6 +303,8 @@ void App::InitHardware() {
 
     zectrix_epd_config_t config = {};
     zectrix_epd_get_default_config(&config);
+    // 全刷/灰阶刷新在低温柔性较大，2 秒 BUSY 超时容易误判；给到 5 秒
+    config.busy_timeout_ms = 5000;
     ESP_ERROR_CHECK(zectrix_epd_new(&config, &epd_));
 #if ZX_ENABLE_GRAY
     // 60KB 灰阶帧优先从 PSRAM 拿；拿不到就退回内部 RAM，功能不受影响
@@ -596,14 +604,41 @@ void App::Render(bool force_full) {
         any = true;
     }
 
+    const bool explicit_full_mode = !st_.partial_refresh;
+    if (explicit_full_mode) force_full = true;  // 设置里选了「整屏全刷」
     if (!any) {
+        if (force_full) {
+            FullRefresh("强制全刷", explicit_full_mode);
+            return;
+        }
         // 只差页点（1bpp 完全相同、灰阶不同）：单独补刷状态栏那一条
         if (tab_changed && gray_poster_ && canvas_.gray() != nullptr) {
             ShowGrayBand(0, 0, kWidth - 1, 25);
         }
         return;  // 没有任何变化，别碰屏幕
     }
-    if (!st_.partial_refresh) force_full = true;  // 设置里选了「整屏全刷」
+    const uint32_t now_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    const bool gray_page = GrayBoard() && canvas_.gray() != nullptr;
+    const bool deep_due =
+        Elapsed(now_ms, last_deep_ms_, kFullRefreshMs) ||
+        gray_since_deep_ >= kMaxGrayRefreshStreak ||
+        dirty_since_deep_ + changed > static_cast<uint64_t>(total_pixels) * kMaxDirtyScreens;
+    const bool budget_due =
+        partial_count_ >= kMaxPartialStreak ||
+        Elapsed(now_ms, last_full_ms_, kFullRefreshMs) ||
+        dirty_since_full_ + changed > static_cast<uint64_t>(total_pixels) * kMaxDirtyScreens;
+    if (force_full) {
+        FullRefresh("强制全刷", explicit_full_mode || deep_due);
+        return;
+    }
+    if (deep_due || budget_due) {
+        FullRefresh(deep_due ? "深度清屏" : "残影预算", true);
+        return;
+    }
+    if (changed > static_cast<uint64_t>(total_pixels) * 35 / 100) {
+        FullRefresh("整屏变化", false);
+        return;
+    }
 
 #if defined(ZX_DEBUG_FRAME_DUMP)
     if (have_data_ && !gray_poster_) {
@@ -629,7 +664,7 @@ void App::Render(bool force_full) {
     // 残影，所以不需要「先黑白刷一次、静置 10 秒再补灰」那一来一回。
     // 纯黑白的小变化可以直接走 1bpp 局刷，不用灰阶重刷整条横带
     bool bw_partial_ok = false;
-    if (GrayBoard() && canvas_.gray() != nullptr) {
+    if (gray_page) {
         int top = -1;
         int bottom = -1;
         for (int y = 0; y < kHeight; ++y) {
@@ -637,12 +672,8 @@ void App::Render(bool force_full) {
             if (top < 0) top = y;
             bottom = y;
         }
-        // 关菜单也按普通差量走：右侧那块如果带灰就走灰阶局部带刷，
-        // 全黑白就走 1bpp 局刷，不再每次都整屏闪一下。
-        const bool whole_screen =
-            changed > static_cast<uint64_t>(total_pixels) * 35 / 100 || force_full;
         if (tab_changed && top > 0) top = 0;  // 页点在状态栏里，切页时一并刷
-        if (gray_poster_ && !whole_screen && top >= 0) {
+        if (gray_poster_ && top >= 0) {
             // 判据必须按「驱动真正会碰到的窗口」算，不能只看变了的像素：
             // 局刷窗口左右按 8 像素对齐，卡片左边界 x=190 会扩到 x=184，
             // 多出来的那 6 像素如果是灰柱子，黑白波形里「黑→黑」并不是不动，
@@ -656,10 +687,11 @@ void App::Render(bool force_full) {
             }
             const int win_left = std::max(0, left & ~7);
             const int win_right = std::min(kWidth - 1, ((right + 8) & ~7) - 1);
+            // 驱动的局刷窗口覆盖整个包围框，不只脏行：中间没变的行如果有灰，
+            // 1bpp 局刷同样会把它们推成纯黑，所以整个窗口都要检查。
             bool has_gray = false;
             const uint8_t* g = canvas_.gray();
             for (int y = top; y <= bottom && !has_gray; ++y) {
-                if (row_dirty[y] == 0) continue;
                 for (int x = win_left; x <= win_right; ++x) {
                     const uint8_t pair = g[static_cast<size_t>(y) * (kWidth / 2) + x / 2];
                     const uint8_t level = (x & 1) ? pair & 0x0F : pair >> 4;
@@ -676,7 +708,7 @@ void App::Render(bool force_full) {
                 static_cast<uint64_t>(win_right - win_left + 1) *
                 static_cast<uint64_t>(bottom - top + 1);
             if (band_area * 100 > static_cast<uint64_t>(total_pixels) * kMaxPartialBoxPercent) {
-                FullRefresh("灰阶窗口过大");
+                FullRefresh("灰阶窗口过大", false);
                 return;
             }
             if (!has_gray) {
@@ -686,7 +718,7 @@ void App::Render(bool force_full) {
                 return;
             }
         } else {
-            FullRefresh("看板");
+            FullRefresh("看板", false);
             return;
         }
     }
@@ -694,36 +726,7 @@ void App::Render(bool force_full) {
     if (gray_poster_ && !bw_partial_ok) {
         // 从灰阶页切到黑白页：4bpp 之后驱动的黑白基准已作废，先整屏补一次
         gray_poster_ = false;
-        FullRefresh("退出灰阶");
-        return;
-    }
-
-    // 刷屏策略（对齐原厂的 dirty + remaining 预算思路）：
-    //   ① 一次改掉屏幕 35% 以上的真实像素 → 全刷；
-    //   ② 连续局刷 8 次 → 插一次全刷清残影；
-    //   ③ 自上次全刷起累计脏像素超过 3 屏 → 全刷；
-    //   ④ 脏区包围框超过整屏 78% → 全刷（都这么大一块了，不如顺手清残影）；
-    //   ⑤ 局刷失败 → 立刻全刷兜底。
-    if (force_full) {
-        FullRefresh("强制全刷");
-        return;
-    }
-    if (changed > static_cast<uint64_t>(total_pixels) * 35 / 100) {
-        FullRefresh("整屏变化");
-        return;
-    }
-    if (partial_count_ >= kMaxPartialStreak) {
-        FullRefresh("局刷次数用完");
-        return;
-    }
-    const uint32_t now_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
-    if (Elapsed(now_ms, last_full_ms_, kFullRefreshMs)) {
-        FullRefresh("定期清残影");
-        return;
-    }
-    if (dirty_since_full_ + changed >
-        static_cast<uint64_t>(total_pixels) * kMaxDirtyScreens) {
-        FullRefresh("残影预算用完");
+        FullRefresh("退出灰阶", false);
         return;
     }
 
@@ -748,7 +751,7 @@ void App::Render(bool force_full) {
     const uint64_t box_area =
         static_cast<uint64_t>(bx1 - bx0 + 1) * static_cast<uint64_t>(by1 - by0 + 1);
     if (box_area * 100 > static_cast<uint64_t>(total_pixels) * kMaxBwPartialBoxPercent) {
-        FullRefresh("整屏变化");
+        FullRefresh("整屏变化", false);
         return;
     }
 
@@ -776,7 +779,7 @@ void App::Render(bool force_full) {
     zectrix_epd_power_off(epd_);
     if (err != ESP_OK) {
         ESP_LOGW(kTag, "局刷失败 %s，改用全刷", esp_err_to_name(err));
-        FullRefresh("局刷失败");
+        FullRefresh("局刷失败", true);
         return;
     }
     ESP_LOGI(kTag, "局刷 %d,%d %dx%d（%dms · 覆盖 %d%%）", bx0, by0, w, h,
@@ -793,6 +796,7 @@ void App::Render(bool force_full) {
         // 残影是按「被刷过的面积」累积的，不是按「变了多少像素」：
         // 一次把 74% 的屏幕都过一遍电场，就吃掉了 0.74 屏的残影预算。
         dirty_since_full_ += box_area;
+        dirty_since_deep_ += box_area;
     }
     last_activity_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
 }
@@ -829,6 +833,20 @@ bool App::GrayPosterWanted() const {
 #endif
 }
 
+/**
+ * 灰阶全刷前的白底重置：SSD2683 的 4 级灰阶外部波形虽然能落到目标灰度，
+ * 但直接叠在旧画面上时清不干净（数据手册也建议 4bpp 前先做一次白色 1bpp 全刷）。
+ */
+esp_err_t App::CleanWhiteBase() {
+    static uint8_t white[ZECTRIX_EPD_1BPP_FRAME_BYTES];
+    memset(white, 0xFF, sizeof(white));
+    const int64_t t0 = esp_timer_get_time();
+    const esp_err_t err = zectrix_epd_refresh_full_1bpp(epd_, white, sizeof(white));
+    ESP_LOGI(kTag, "白底 1bpp 全刷耗时 %lldms err=%d", (esp_timer_get_time() - t0) / 1000,
+             static_cast<int>(err));
+    return err;
+}
+
 /** 静置美化：把当前画面用 16 级灰阶重刷一遍（7.5 秒，只在没人动的时候做） */
 #if ZX_ENABLE_GRAY
 void App::ShowGrayPoster() {
@@ -854,16 +872,28 @@ void App::ShowGrayPoster() {
         }
     }
 #endif
+    CleanWhiteBase();
     const int64_t t_gray = esp_timer_get_time();
-    RefreshGray4(epd_, canvas_.gray(), 0, -1, 0, 0);
-    ESP_LOGI(kTag, "灰阶4 整屏耗时 %lldms", (esp_timer_get_time() - t_gray) / 1000);
+    const esp_err_t gray_err = RefreshGray4(epd_, canvas_.gray(), 0, -1, 0, 0);
+    ESP_LOGI(kTag, "灰阶4 整屏耗时 %lldms err=%d", (esp_timer_get_time() - t_gray) / 1000,
+             static_cast<int>(gray_err));
+    if (gray_err == ESP_OK) {
+        zectrix_epd_adopt_1bpp_base(epd_, canvas_.data(), canvas_.size());
+        gray_poster_ = true;
+    } else {
+        zectrix_epd_refresh_full_1bpp(epd_, canvas_.data(), canvas_.size());
+        gray_poster_ = false;
+    }
     zectrix_epd_power_off(epd_);
     shown_ = canvas_;
-    gray_poster_ = true;
-    last_full_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    const uint32_t now_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    last_full_ms_ = now_ms;
+    last_deep_ms_ = now_ms;
     partial_count_ = 0;
+    gray_since_deep_ = 0;
     dirty_since_full_ = 0;
-    last_activity_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    dirty_since_deep_ = 0;
+    last_activity_ms_ = now_ms;
 }
 /**
  * 只把真正变了几行的那条横带用 4 级灰阶重画一遍。
@@ -886,12 +916,23 @@ void App::ShowGrayBand(int x0, int y0, int x1, int y1) {
     const esp_err_t err = RefreshGray4(epd_, canvas_.gray(), left, top, right, bottom);
     ESP_LOGI(kTag, "灰阶4 局部 x%d-%d y%d-%d 耗时 %lldms err=%d", left, right, top, bottom,
              (esp_timer_get_time() - t_gray) / 1000, static_cast<int>(err));
+    if (err != ESP_OK) {
+        zectrix_epd_power_off(epd_);
+        ESP_LOGW(kTag, "灰阶4 局部失败，改用深度全刷");
+        FullRefresh("灰阶带刷失败", true);
+        return;
+    }
     zectrix_epd_adopt_1bpp_base(epd_, canvas_.data(), canvas_.size());
     zectrix_epd_power_off(epd_);
     shown_ = canvas_;
-    last_full_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
-    partial_count_ = 0;
-    dirty_since_full_ = 0;
+    gray_poster_ = true;
+    // 局部灰刷不清零预算：它一样会消耗面板残影额度，攒够再做深度清屏
+    const uint64_t band_area =
+        static_cast<uint64_t>(right - left + 1) * static_cast<uint64_t>(bottom - top + 1);
+    ++partial_count_;
+    ++gray_since_deep_;
+    dirty_since_full_ += band_area;
+    dirty_since_deep_ += band_area;
     last_activity_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
 }
 
@@ -955,11 +996,13 @@ void App::ShowFontRuler() {
 }
 #endif
 
-void App::FullRefresh(const char* reason) {
+void App::FullRefresh(const char* reason, bool clean_base) {
     const int64_t t_full = esp_timer_get_time();
+    bool ok = false;
+    bool gray_done = false;
     zectrix_epd_power_on(epd_);
     if (GrayBoard() && canvas_.gray() != nullptr) {
-        ESP_LOGI(kTag, "全刷（%s · 灰阶）", reason);
+        ESP_LOGI(kTag, "全刷（%s · 灰阶%s）", reason, clean_base ? " · 先白底" : "");
 #if defined(ZX_DEBUG_GRAY_DUMP)
         {
             static const char* kHex = "0123456789abcdef";
@@ -978,11 +1021,32 @@ void App::FullRefresh(const char* reason) {
             }
         }
 #endif
+        // 深度清屏：先做一次白色 1bpp 全刷，把上一帧的残留电场清掉，
+        // 再上 4 级灰阶波形；普通切页不做白底，节省 1.3 秒。
+        if (clean_base) CleanWhiteBase();
         const int64_t t_gray = esp_timer_get_time();
-        RefreshGray4(epd_, canvas_.gray(), 0, -1, 0, 0);
-        ESP_LOGI(kTag, "灰阶4 耗时 %lldms", (esp_timer_get_time() - t_gray) / 1000);
-        zectrix_epd_adopt_1bpp_base(epd_, canvas_.data(), canvas_.size());
-        gray_poster_ = true;
+        esp_err_t gray_err = RefreshGray4(epd_, canvas_.gray(), 0, -1, 0, 0);
+        if (gray_err != ESP_OK) {
+            ESP_LOGW(kTag, "灰阶4 失败 %s，重试一次", esp_err_to_name(gray_err));
+            if (clean_base) CleanWhiteBase();
+            gray_err = RefreshGray4(epd_, canvas_.gray(), 0, -1, 0, 0);
+        }
+        ESP_LOGI(kTag, "灰阶4 耗时 %lldms err=%d", (esp_timer_get_time() - t_gray) / 1000,
+                 static_cast<int>(gray_err));
+        if (gray_err == ESP_OK) {
+            zectrix_epd_adopt_1bpp_base(epd_, canvas_.data(), canvas_.size());
+            gray_poster_ = true;
+            gray_done = true;
+            ok = true;
+        } else {
+            // 灰阶失败别把白底留在屏上：用当前 1bpp 画面兜底
+            ESP_LOGW(kTag, "灰阶4 两次失败，回退 1bpp 全刷");
+            esp_err_t b_err = zectrix_epd_refresh_full_1bpp(epd_, canvas_.data(), canvas_.size());
+            if (b_err == ESP_OK) {
+                gray_poster_ = false;
+                ok = true;
+            }
+        }
     } else {
         ESP_LOGI(kTag, "全刷（%s）", reason);
 #if defined(ZX_DEBUG_FRAME_DUMP)
@@ -1003,15 +1067,44 @@ void App::FullRefresh(const char* reason) {
             }
         }
 #endif
-        zectrix_epd_refresh_full_1bpp(epd_, canvas_.data(), canvas_.size());
+        esp_err_t err = zectrix_epd_refresh_full_1bpp(epd_, canvas_.data(), canvas_.size());
+        if (err != ESP_OK) {
+            ESP_LOGW(kTag, "1bpp 全刷失败 %s，重试一次", esp_err_to_name(err));
+            err = zectrix_epd_refresh_full_1bpp(epd_, canvas_.data(), canvas_.size());
+        }
+        if (err == ESP_OK) {
+            gray_poster_ = false;
+            ok = true;
+        } else {
+            ESP_LOGE(kTag, "1bpp 全刷失败 %s", esp_err_to_name(err));
+        }
     }
     zectrix_epd_power_off(epd_);
-    ESP_LOGI(kTag, "本次全刷耗时 %dms", static_cast<int>((esp_timer_get_time() - t_full) / 1000));
-    last_full_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
-    shown_ = canvas_;
-    partial_count_ = 0;
-    dirty_since_full_ = 0;
-    last_activity_ms_ = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    const uint32_t now_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    ESP_LOGI(kTag, "本次全刷耗时 %dms ok=%d", static_cast<int>((esp_timer_get_time() - t_full) / 1000),
+             ok ? 1 : 0);
+    if (ok) {
+        shown_ = canvas_;
+        last_full_ms_ = now_ms;
+        partial_count_ = 0;
+        dirty_since_full_ = 0;
+        if (gray_done) {
+            if (clean_base) {
+                last_deep_ms_ = now_ms;
+                gray_since_deep_ = 0;
+                dirty_since_deep_ = 0;
+            } else {
+                ++gray_since_deep_;
+                dirty_since_deep_ += static_cast<uint64_t>(ZectrixCanvas::kWidth) *
+                                     static_cast<uint64_t>(ZectrixCanvas::kHeight);
+            }
+        } else {
+            last_deep_ms_ = now_ms;
+            gray_since_deep_ = 0;
+            dirty_since_deep_ = 0;
+        }
+    }
+    last_activity_ms_ = now_ms;
 }
 
 void App::ShowTip(const char* text, int hold_ms) {
